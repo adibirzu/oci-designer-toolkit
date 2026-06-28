@@ -18,20 +18,17 @@ import { DragData, newDragData } from '../types/DragData'
 import { OcdConsoleConfig } from '../components/OcdConsoleConfiguration'
 import { autoLayoutOptions } from '../data/OcdAutoLayoutOptions'
 import { ActiveFileContext } from './OcdConsole'
+import { findTemplate } from '../landingzone/templates/OcdArchitectureTemplates'
+import {
+    clampDesignerCommandCenterPosition,
+    DesignerActionTone,
+    DesignerCommandCenterActionId,
+    DesignerCommandCenterPosition,
+    getDesignerCommandCenterActionMetadata,
+    getDesignerCommandCenterMode,
+} from './OcdDesignerCommandCenter'
 
-type DesignerActionTone = 'primary' | 'standard'
 type OcdDisplayPage = OcdConsoleConfig['config']['displayPage']
-interface DesignerCommandCenterPosition {
-    readonly x: number
-    readonly y: number
-}
-interface DesignerCommandCenterBounds {
-    readonly containerWidth: number
-    readonly containerHeight: number
-    readonly panelWidth: number
-    readonly panelHeight: number
-    readonly padding?: number
-}
 interface DesignerCommandCenterDrag {
     readonly startClientX: number
     readonly startClientY: number
@@ -56,101 +53,6 @@ interface DesignerAction {
     readonly onClick: () => void
 }
 
-export const getDesignerCommandCenterMode = (coordsCount: number): 'empty' | 'compact' => coordsCount === 0 ? 'empty' : 'compact'
-
-export type DesignerCommandCenterActionId =
-    | 'landing-zone'
-    | 'ai-architect'
-    | 'terraform'
-    | 'lz-json'
-    | 'open'
-    | 'drawio'
-    | 'template'
-    | 'discovery'
-    | 'palette'
-
-export interface DesignerCommandCenterActionMetadata {
-    readonly id: DesignerCommandCenterActionId
-    readonly label: string
-    readonly icon: string
-    readonly title: string
-    readonly tone?: DesignerActionTone
-}
-
-export const getDesignerCommandCenterActionMetadata = (): DesignerCommandCenterActionMetadata[] => [
-    {
-        id: 'landing-zone',
-        label: 'Build from Landing Zone',
-        icon: 'LZ',
-        title: 'Open Landing Zone Next-Gen',
-        tone: 'primary',
-    },
-    {
-        id: 'ai-architect',
-        label: 'AI Architect',
-        icon: 'AI',
-        title: 'Open AI Architect',
-        tone: 'primary',
-    },
-    {
-        id: 'terraform',
-        label: 'Import Terraform',
-        icon: 'TF',
-        title: 'Import Terraform into the Designer',
-    },
-    {
-        id: 'lz-json',
-        label: 'Import LZ JSON',
-        icon: 'JS',
-        title: 'Import generated Landing Zone JSON files',
-    },
-    {
-        id: 'open',
-        label: 'Open Design',
-        icon: 'OP',
-        title: 'Open an OCD design file',
-    },
-    {
-        id: 'drawio',
-        label: 'Import draw.io',
-        icon: 'DI',
-        title: 'Import an uncompressed draw.io diagram',
-    },
-    {
-        id: 'template',
-        label: 'Use Template',
-        icon: 'TP',
-        title: 'Open architecture templates',
-    },
-    {
-        id: 'discovery',
-        label: 'Discovery',
-        icon: 'DS',
-        title: 'Open OCI Discovery',
-    },
-    {
-        id: 'palette',
-        label: 'Add Manually',
-        icon: 'AD',
-        title: 'Show the resource palette',
-    },
-]
-
-const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max)
-
-export const clampDesignerCommandCenterPosition = (
-    position: DesignerCommandCenterPosition,
-    bounds: DesignerCommandCenterBounds,
-): DesignerCommandCenterPosition => {
-    const padding = bounds.padding ?? 8
-    const maxX = Math.max(padding, bounds.containerWidth - bounds.panelWidth - padding)
-    const maxY = Math.max(padding, bounds.containerHeight - bounds.panelHeight - padding)
-    return {
-        x: clamp(position.x, padding, maxX),
-        y: clamp(position.y, padding, maxY),
-    }
-}
-
 const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocument, setOcdDocument }: ConsolePageProps): JSX.Element => {
     const { setActiveFile } = useContext(ActiveFileContext)
     const panelRef = useRef<HTMLElement | null>(null)
@@ -173,6 +75,18 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         clone.dialog.templateGallery = true
         setOcdDocument(clone)
     }
+    const createConnectedLandingZone = () => {
+        const template = findTemplate('connected-landing-zone')
+        if (!template) return
+        // This action explicitly replaces the empty canvas. Build a fresh document
+        // instead of cloning the active one so an invalid resource edit in an old
+        // document cannot prevent the user from starting a connected foundation.
+        const document = OcdDocument.new()
+        document.design = template.build()
+        document.autoLayout(document.getActivePage().id, true, ocdConsoleConfig.config.defaultAutoArrangeStyle ?? 'dynamic-columns')
+        setOcdDocument(document)
+        setActiveFile({ name: `${template.title}.okit`, modified: true })
+    }
     const showResourcePalette = () => {
         const consoleConfig = OcdConsoleConfig.clone(ocdConsoleConfig)
         consoleConfig.config.showPalette = true
@@ -180,6 +94,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
     }
     const actions = useMemo<DesignerAction[]>(() => {
         const handlers: Record<DesignerCommandCenterActionId, () => void> = {
+            'connected-landing-zone': createConnectedLandingZone,
             'landing-zone': () => openPage('landingzone'),
             'ai-architect': () => openPage('agent'),
             terraform: () => { void importFromTerraform(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile) },
@@ -195,7 +110,9 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
             onClick: handlers[action.id],
         }))
     }, [ocdConsoleConfig, ocdDocument, setActiveFile, setOcdConsoleConfig, setOcdDocument])
-    const visibleActions = emptyCanvas ? actions : actions.filter((action) => action.id !== 'palette')
+    const visibleActions = emptyCanvas
+        ? actions
+        : actions.filter((action) => action.id !== 'palette' && action.id !== 'connected-landing-zone')
     const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0) return
         const panel = panelRef.current

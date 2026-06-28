@@ -44,4 +44,23 @@ describe('OcdArchitectureTemplates', () => {
             expect(peerTenancies).toContain('<hub-tenancy-ocid>')
         })
     })
+
+    describe('connected landing zone template', () => {
+        it('starts from a connected hub-and-spoke foundation with platform add-ons', () => {
+            const template = findTemplate('connected-landing-zone')
+            expect(template).toBeDefined()
+            expect(template?.tags).toEqual(expect.arrayContaining(['landing-zone', 'hub-spoke', 'oke', 'observability']))
+
+            const design = template!.build()
+            expect(ociList(design, 'vcn').length).toBeGreaterThanOrEqual(3)
+            expect(ociList(design, 'drg_attachment').length).toBeGreaterThanOrEqual(2)
+            expect(ociList(design, 'oke_cluster')).toHaveLength(1)
+            expect(ociList(design, 'autonomous_database')).toHaveLength(1)
+            expect(ociList(design, 'opsi_database_insight')[0]?.databaseId).toBeTruthy()
+            expect(design.userDefined?.lzOrigin).toBe(true)
+            expect(design.userDefined?.lzOkeNativeEnabled).toBe(true)
+            expect(design.userDefined?.lzObservabilityEnabled).toBe(true)
+            expect(design.userDefined?.lzIamBlueprintEnabled).toBe(true)
+        })
+    })
 })
