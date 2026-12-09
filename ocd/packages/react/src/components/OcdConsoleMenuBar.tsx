@@ -10,6 +10,8 @@ import { ConsoleMenuProps, OcdActiveFile } from '../types/Console'
 import OcdConsoleConfig from './OcdConsoleConfiguration'
 import { ActiveFileContext } from '../pages/OcdConsole'
 import { useTheme } from '../contexts/OcdThemeContext'
+import GuidedIntakeDialog from '../intake/GuidedIntakeDialog'
+import { IntakeSource } from '../intake/GuidedIntake'
 
 const OcdConsoleMenuItem = ({ menuItem, depth, ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: any): JSX.Element => {
     const {activeFile, setActiveFile} = useContext(ActiveFileContext)
@@ -84,10 +86,22 @@ const OcdConsoleSubMenu = ({ submenus, dropdown, depth, ocdDocument, setOcdDocum
 }
 
 const OcdConsoleMenu = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: ConsoleMenuProps): JSX.Element => {
-    // const {ocdConsoleConfig, setOcdConsoleConfig} = useContext(ConsoleConfigContext)
+    const { setActiveFile } = useContext(ActiveFileContext)
+    const [intakeSource, setIntakeSource] = useState<IntakeSource | null>(null)
+    const sourceByLabel: Record<string, IntakeSource> = { 'Terraform': 'terraform', 'OKIT Json': 'design', 'OCI Landing Zone (LZNG)': 'lz', 'draw.io Diagram': 'drawio' }
+    const routedItems = menuItems.map(item => {
+        if (item.label !== 'File' || !Array.isArray(item.submenu)) return item
+        return { ...item, submenu: item.submenu.map(child => {
+            if (child.label === 'Open') return { ...child, click: () => setIntakeSource('design') }
+            if (child.label !== 'Import' || !Array.isArray(child.submenu)) return child
+            return { ...child, submenu: child.submenu.map(entry => sourceByLabel[entry.label] ? { ...entry, label: entry.label === 'OKIT Json' ? 'Design (.okit / OKIT JSON)' : entry.label, click: () => setIntakeSource(sourceByLabel[entry.label]) } : entry) }
+        }) }
+    })
     return (
+        <>
+        {intakeSource && <GuidedIntakeDialog initialSource={intakeSource} onClose={() => setIntakeSource(null)} setOcdDocument={setOcdDocument} ocdConsoleConfig={ocdConsoleConfig} setOcdConsoleConfig={setOcdConsoleConfig} setActiveFile={setActiveFile} />}
         <ul className='ocd-console-main-menu'>
-            {menuItems.filter((menuItem: MenuItem, idx: number) => !menuItem.view || menuItem.view === ocdConsoleConfig.config.displayPage).map((menuItem: MenuItem, idx: number): any => {
+            {routedItems.filter((menuItem: MenuItem, idx: number) => !menuItem.view || menuItem.view === ocdConsoleConfig.config.displayPage).map((menuItem: MenuItem, idx: number): any => {
                 const depth = 0
                 return (
                     <OcdConsoleMenuItem 
@@ -102,6 +116,7 @@ const OcdConsoleMenu = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdC
                 )
             })}
         </ul>
+        </>
     )
 }
 

@@ -11,7 +11,8 @@ import OcdCanvas from '../components/OcdCanvas'
 import OcdCanvasLayers from '../components/OcdCanvasLayers'
 import OcdCanvasPages from '../components/OcdCanvasPages'
 import OcdDocument from '../components/OcdDocument'
-import { importFromDrawio, importFromLandingZoneFiles, importFromTerraform, loadDesign } from '../components/Menu'
+import GuidedIntakeDialog from '../intake/GuidedIntakeDialog'
+import { IntakeSource } from '../intake/GuidedIntake'
 import { CanvasProps } from '../types/ReactComponentProperties'
 import { ConsolePageProps, ConsoleToolbarProps } from '../types/Console'
 import { DragData, newDragData } from '../types/DragData'
@@ -60,6 +61,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
     const [position, setPosition] = useState<DesignerCommandCenterPosition | null>(null)
     const [collapsed, setCollapsed] = useState(false)
     const [dragging, setDragging] = useState(false)
+    const [intakeSource, setIntakeSource] = useState<IntakeSource | null>(null)
     const resourceCount = ocdDocument.getResources().length
     const resourceCountLabel = `${resourceCount} ${resourceCount === 1 ? 'resource' : 'resources'}`
     const coordsCount = ocdDocument.getActivePage().coords.length
@@ -97,10 +99,10 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
             'connected-landing-zone': createConnectedLandingZone,
             'landing-zone': () => openPage('landingzone'),
             'ai-architect': () => openPage('agent'),
-            terraform: () => { void importFromTerraform(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile) },
-            'lz-json': () => { void importFromLandingZoneFiles(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig) },
-            open: () => { void loadDesign('', setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile) },
-            drawio: () => { void importFromDrawio(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig) },
+            terraform: () => setIntakeSource('terraform'),
+            'lz-json': () => setIntakeSource('lz'),
+            open: () => setIntakeSource('design'),
+            drawio: () => setIntakeSource('drawio'),
             template: openTemplateGallery,
             discovery: () => openPage('discovery'),
             palette: showResourcePalette,
@@ -163,6 +165,8 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         ? { left: `${position.x}px`, top: `${position.y}px`, right: 'auto', transform: 'none' }
         : undefined
     return (
+        <>
+        {intakeSource && <GuidedIntakeDialog initialSource={intakeSource} onClose={() => setIntakeSource(null)} setOcdDocument={setOcdDocument} ocdConsoleConfig={ocdConsoleConfig} setOcdConsoleConfig={setOcdConsoleConfig} setActiveFile={setActiveFile} />}
         <section ref={panelRef} className={className} style={style} aria-label='Architecture command center'>
             <div className='ocd-architecture-command-header'>
                 <div
@@ -216,6 +220,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
                 </div>
             )}
         </section>
+        </>
     )
 }
 
