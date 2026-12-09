@@ -1,3 +1,4 @@
+import { UPSTREAM_LZ_STUDIO_URL } from '../landingzone/OcdLzSources'
 import {
     isOciGenAiConfigured,
     isOpenAiCompatibleConfigured,
@@ -71,21 +72,21 @@ export const resolveOcdIntegrations = (
     return [
     {
         id: 'landing-zone-next-gen',
-        name: 'Landing Zone Next-Gen',
-        vendor: 'Oracle / project add-on',
+        name: 'OCI Landing Zone Studio',
+        vendor: 'Oracle Landing Zones',
         category: 'architecture-source',
         runtime: 'local-backend',
         status: 'configured',
-        sourceKey: 'landing-zone-next-gen',
-        summary: 'Build an editable OCI architecture from the Landing Zone wizard, then reconcile frames, relations, and Terraform preview.',
-        capabilities: ['Wizard-driven OCI architecture', 'Add-on source updates', 'Designer handoff'],
+        sourceKey: 'operating-entities',
+        summary: 'Use OCI Landing Zone Studio from oci-landing-zones/oci-landing-zone-operating-entities and import JSON into Designer.',
+        capabilities: ['Upstream Studio', 'Local legacy wizard', 'Designer JSON import'],
         healthChecks: [
             { id: 'backend', label: 'Local backend', kind: 'backend', required: true },
             { id: 'source', label: 'Source status', kind: 'source-status', required: false },
         ],
         actions: [
             { id: 'open-lz', label: 'Open wizard', kind: 'navigate', displayPage: 'landingzone' },
-            { id: 'update-lzng', label: 'Update source', kind: 'update-source' },
+            { id: 'upstream-site', label: 'Open upstream site', kind: 'external-link', href: UPSTREAM_LZ_STUDIO_URL },
         ],
     },
     {

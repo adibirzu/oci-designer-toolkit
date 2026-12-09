@@ -37,6 +37,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ConsolePageProps } from '../types/Console'
 import { OcdConsoleConfig } from '../components/OcdConsoleConfiguration'
 import { OcdDocument } from '../components/OcdDocument'
+import { importFromLandingZoneFiles } from '../components/Menu'
+import { UPSTREAM_LZ_STUDIO_URL } from '../landingzone/OcdLzSources'
+export { UPSTREAM_LZ_STUDIO_URL } from '../landingzone/OcdLzSources'
 import { WizardProvider, useWizard, consumeWizardSeed } from '../landingzone/OcdLzWizardContext'
 import { downloadTar, downloadTextFile } from '../landingzone/OcdLzDownloads'
 import { GeneratedFile, generateLandingZone } from '../landingzone/OcdLzGenerator'
@@ -295,7 +298,7 @@ function WizardBody({ onExit, onOpenInDesigner }: WizardBodyProps): JSX.Element 
     }
 
     return (
-        <div className='ocd-lzng' data-testid='lzng-wizard'>
+        <div className='ocd-lzng'>
             <LzngHeader layout={layout} onLayoutChange={setLayout} onExit={onExit} />
 
             {engineError !== null && !engineBannerDismissed && (
@@ -501,6 +504,9 @@ function WizardBody({ onExit, onOpenInDesigner }: WizardBodyProps): JSX.Element 
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const OcdLandingZone = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: ConsolePageProps): JSX.Element => {
+    const [localWizard, setLocalWizard] = useState(false)
+    const [frameKey, setFrameKey] = useState(0)
+    const [frameStatus, setFrameStatus] = useState<'loading' | 'loaded' | 'error'>('loading')
     const switchToDesigner = (): void => {
         ocdConsoleConfig.config.displayPage = 'designer'
         setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
@@ -554,9 +560,24 @@ const OcdLandingZone = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdC
     const seed = useMemo(() => consumeWizardSeed(), [])
 
     return (
-        <WizardProvider seed={seed}>
-            <WizardBody onExit={onExit} onOpenInDesigner={onOpenInDesigner} />
-        </WizardProvider>
+        <div className='ocd-lz-studio' data-testid='lzng-wizard'>
+            <div className='ocd-lz-studio-toolbar'>
+                <button type='button' onClick={() => { setFrameStatus('loading'); setFrameKey((key) => key + 1) }}>Reload iframe</button>
+                <a href={UPSTREAM_LZ_STUDIO_URL} target='_blank' rel='noopener noreferrer'>Open upstream site</a>
+                <button type='button' onClick={() => { void importFromLandingZoneFiles(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig) }}>Import LZ JSON to Designer</button>
+                <button type='button' aria-pressed={localWizard} onClick={() => setLocalWizard((value) => !value)}>Offline / Local Legacy Wizard</button>
+            </div>
+            {localWizard ? (
+                <WizardProvider seed={seed}><WizardBody onExit={onExit} onOpenInDesigner={onOpenInDesigner} /></WizardProvider>
+            ) : (
+                <>
+                    <div className='ocd-lz-studio-status' role='status'>
+                        {frameStatus === 'loading' ? 'Loading upstream Studio…' : frameStatus === 'error' ? 'Unable to load Studio. Open the upstream site or use the local wizard.' : 'Studio frame loaded. If the site is unavailable, open it directly or use the local wizard.'}
+                    </div>
+                    <iframe key={frameKey} className='ocd-lz-studio-frame' title='OCI Landing Zone Studio' src={UPSTREAM_LZ_STUDIO_URL} referrerPolicy='no-referrer' onLoad={() => setFrameStatus('loaded')} onError={() => setFrameStatus('error')} />
+                </>
+            )}
+        </div>
     )
 }
 

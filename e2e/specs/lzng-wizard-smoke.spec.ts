@@ -55,6 +55,12 @@ async function openLandingZoneWizard(page: Page): Promise<void> {
   const wizardBtn = page.getByRole('button', { name: WIZARD_BUTTON_NAME })
   await expect(wizardBtn).toBeVisible({ timeout: 10_000 })
   await wizardBtn.click()
+  await expect(page.getByTitle('OCI Landing Zone Studio')).toBeVisible({ timeout: 30_000 })
+  const originalFrame = await page.getByTitle('OCI Landing Zone Studio').elementHandle()
+  await page.getByRole('button', { name: 'Reload iframe' }).click()
+  await expect.poll(async () => originalFrame?.evaluate((frame) => frame.isConnected)).toBe(false)
+  await expect(page.getByTitle('OCI Landing Zone Studio')).toBeVisible()
+  await page.getByRole('button', { name: 'Offline / Local Legacy Wizard' }).click()
   await expect(page.locator('.ocd-lzng').first()).toBeVisible({ timeout: 30_000 })
 }
 

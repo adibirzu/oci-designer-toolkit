@@ -17,6 +17,8 @@
 
 import lzSourcesManifest from './OcdLzSources.json'
 
+export const UPSTREAM_LZ_STUDIO_URL = 'https://oci-landing-zones.github.io/oci-landing-zone-operating-entities/'
+
 export type LzSourceKind = 'commit' | 'release'
 export type LzSourceRole = 'vendored-jsonnet' | 'reference' | 'project-addon' | 'software-addon'
 
@@ -39,6 +41,7 @@ export interface LzSource {
     label: string
     /** GitHub "owner/name" slug. */
     repo: string
+    pagesUrl?: string
     /** 'commit' tracks the default-branch HEAD; 'release' tracks the latest GitHub release tag. */
     kind: LzSourceKind
     /** Pinned commit SHA (kind 'commit') or release tag (kind 'release'). '' = not yet pinned (informational). */

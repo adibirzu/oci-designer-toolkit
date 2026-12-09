@@ -13,7 +13,9 @@
         "generator": "scripts/generate_lz_jsonnet_sources.mjs",
         "generatedFile": "ocd/packages/react/src/landingzone/oe/OcdLandingZoneJsonnetSources.ts",
         "skipWorktree": true
-      }
+      },
+      "pagesUrl": "https://oci-landing-zones.github.io/oci-landing-zone-operating-entities/",
+      "default": true
     },
     {
       "key": "landing-zone-next-gen",
@@ -22,7 +24,7 @@
       "kind": "commit",
       "pinnedRef": "47438563279915d93ab4e8f1013f9378de6b9f82",
       "role": "project-addon",
-      "default": true,
+      "default": false,
       "embedded": "ocd/external/landing-zone-next-gen",
       "setup": {
         "localSubdir": "external/lz-addons/landing-zone-next-gen",
