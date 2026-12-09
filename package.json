@@ -41,7 +41,7 @@
         "setup-lz": "node scripts/setup_landing_zone.mjs",
         "setup-lz:check": "node scripts/setup_landing_zone.mjs --check",
         "setup-lz:latest": "node scripts/setup_landing_zone.mjs --latest",
-        "setup-lz:addon": "node scripts/setup_landing_zone.mjs --latest --install",
+        "setup-lz:addon": "node scripts/setup_landing_zone.mjs --install",
         "import-oci-stencils": "node scripts/import_oci_stencils.mjs",
         "hooks:install": "git config core.hooksPath .githooks && echo 'Git hooks enabled (.githooks): pre-commit redaction gate + pre-push chain.'",
         "test:e2e": "cd e2e && npm install --no-save && npx playwright test",
