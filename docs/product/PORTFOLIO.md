@@ -1,7 +1,7 @@
 # Product Portfolio
 
 **Version:** 1.0
-**Updated:** 2026-06-28
+**Updated:** 2026-12-09 (local `main` consolidation; remote push & GitHub issue closure await approval)
 **Canonical specification:** this directory. GitHub Issues are the execution tracker when enabled.
 
 ## Operating rules
@@ -34,21 +34,23 @@ Required labels for every new issue: `portfolio`, `prd:<id>`,
 
 ## Active roadmap
 
+All 13 roadmap issues (`#6`–`#18`) plus `LZ-STUDIO-001` (`1c0232099`, canonical upstream OCI Landing Zone Studio iframe embed in Designer) are consolidated and locally verified on local `main`. Remote push, PRs, and GitHub issue updates await explicit approval.
+
 | Wave | Task | Priority | PRD | Tier | Depends on | Status / issue |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | TRUST-001 Resource Manager route-distribution Terraform | P0 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Model | — | [#6](https://github.com/adibirzu/oci-designer-toolkit/issues/6) |
-| 1 | TRUST-002 Import/export and Menu round trips | P0 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Terra | — | [#7](https://github.com/adibirzu/oci-designer-toolkit/issues/7) |
-| 1 | TRUST-003 Guided architecture intake | P1 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Terra | TRUST-002 characterization fixtures | [#8](https://github.com/adibirzu/oci-designer-toolkit/issues/8) |
-| 1 | TRUST-004 Landing Zone asset-health gate | P1 | [005](PRD-005-release-quality-and-hardening.md) | Luna | — | [#9](https://github.com/adibirzu/oci-designer-toolkit/issues/9) |
-| 1 | TRUST-005 Command-center E2E gates | P1 | [005](PRD-005-release-quality-and-hardening.md) | Luna | TRUST-004 static build fixture | [#10](https://github.com/adibirzu/oci-designer-toolkit/issues/10) |
-| 1 | TRUST-006 Resource Manager plan-review handoff | P1 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Terra | current shared plan review contract | [#11](https://github.com/adibirzu/oci-designer-toolkit/issues/11) |
-| 2 | HARD-001 Safe `setup-lz` latest resolution | P1 | [005](PRD-005-release-quality-and-hardening.md) | Luna | — | [#12](https://github.com/adibirzu/oci-designer-toolkit/issues/12) |
-| 2 | HARD-002 Strict TypeScript and generated-file hygiene | P2 | [005](PRD-005-release-quality-and-hardening.md) | Terra | HARD-001 command documentation | [#13](https://github.com/adibirzu/oci-designer-toolkit/issues/13) |
-| 2 | MAINT-001 Menu context consolidation | P2 | [005](PRD-005-release-quality-and-hardening.md) | Terra | TRUST-002 Menu tests | [#14](https://github.com/adibirzu/oci-designer-toolkit/issues/14) |
-| 2 | MAINT-002 Canonical generated resource index | P2 | [005](PRD-005-release-quality-and-hardening.md) | Model | codegen drift gate | [#15](https://github.com/adibirzu/oci-designer-toolkit/issues/15) |
-| 3 | CAT-001 Deterministic OCI catalog prioritization | P2 | [004](PRD-004-oci-service-catalog.md) | Luna | — | [#16](https://github.com/adibirzu/oci-designer-toolkit/issues/16) |
-| 3 | CAT-002 OCI catalog curation batch one | P2 | [004](PRD-004-oci-service-catalog.md) | Model | CAT-001 | [#17](https://github.com/adibirzu/oci-designer-toolkit/issues/17) |
-| 3 | CANVAS-001 Typed parent-detachment semantics | P2 | [002](PRD-002-relationship-aware-artifacts.md) | Model | relation/readiness contract | [#18](https://github.com/adibirzu/oci-designer-toolkit/issues/18) |
+| 1 | TRUST-001 Resource Manager route-distribution Terraform | P0 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Model | — | [#6](https://github.com/adibirzu/oci-designer-toolkit/issues/6) — Locally verified (`3f8d1c165`, `68e56cbe7`) |
+| 1 | TRUST-002 Import/export and Menu round trips | P0 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Terra | — | [#7](https://github.com/adibirzu/oci-designer-toolkit/issues/7) — Locally verified (`abfeaa83a`) |
+| 1 | TRUST-003 Guided architecture intake | P1 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Terra | TRUST-002 characterization fixtures | [#8](https://github.com/adibirzu/oci-designer-toolkit/issues/8) — Locally verified (`4ad57f1b0`) |
+| 1 | TRUST-004 Landing Zone asset-health gate | P1 | [005](PRD-005-release-quality-and-hardening.md) | Luna | — | [#9](https://github.com/adibirzu/oci-designer-toolkit/issues/9) — Locally verified (`61850c71b`) |
+| 1 | TRUST-005 Command-center E2E gates | P1 | [005](PRD-005-release-quality-and-hardening.md) | Luna | TRUST-004 static build fixture | [#10](https://github.com/adibirzu/oci-designer-toolkit/issues/10) — Locally verified (`bd3a9abb8`) |
+| 1 | TRUST-006 Resource Manager plan-review handoff | P1 | [003](PRD-003-trustworthy-intake-and-artifacts.md) | Terra | current shared plan review contract | [#11](https://github.com/adibirzu/oci-designer-toolkit/issues/11) — Locally verified (`25fc4fce0`) |
+| 2 | HARD-001 Safe `setup-lz` latest resolution | P1 | [005](PRD-005-release-quality-and-hardening.md) | Luna | — | [#12](https://github.com/adibirzu/oci-designer-toolkit/issues/12) — Locally verified (`5c437d917`) |
+| 2 | HARD-002 Strict TypeScript and generated-file hygiene | P2 | [005](PRD-005-release-quality-and-hardening.md) | Terra | HARD-001 command documentation | [#13](https://github.com/adibirzu/oci-designer-toolkit/issues/13) — Locally verified (`a618666d3`) |
+| 2 | MAINT-001 Menu context consolidation | P2 | [005](PRD-005-release-quality-and-hardening.md) | Terra | TRUST-002 Menu tests | [#14](https://github.com/adibirzu/oci-designer-toolkit/issues/14) — Locally verified (`a4c84233d`) |
+| 2 | MAINT-002 Canonical generated resource index | P2 | [005](PRD-005-release-quality-and-hardening.md) | Model | codegen drift gate | [#15](https://github.com/adibirzu/oci-designer-toolkit/issues/15) — Locally verified (`fcfece0d4`) |
+| 3 | CAT-001 Deterministic OCI catalog prioritization | P2 | [004](PRD-004-oci-service-catalog.md) | Luna | — | [#16](https://github.com/adibirzu/oci-designer-toolkit/issues/16) — Locally verified (`13b84a70f`) |
+| 3 | CAT-002 OCI catalog curation batch one | P2 | [004](PRD-004-oci-service-catalog.md) | Model | CAT-001 | [#17](https://github.com/adibirzu/oci-designer-toolkit/issues/17) — Locally verified (`54854a1e4`) |
+| 3 | CANVAS-001 Typed parent-detachment semantics | P2 | [002](PRD-002-relationship-aware-artifacts.md) | Model | relation/readiness contract | [#18](https://github.com/adibirzu/oci-designer-toolkit/issues/18) — Locally verified (`6e69b77c4`) |
 
 ### Delivery order and ownership
 
