@@ -48,6 +48,8 @@ export function useResourceManagerPlanReview({
     jobId,
     timeoutMessage = 'Plan job is still running. Refresh this view to continue polling.',
 }: UseResourceManagerPlanReviewOptions): ResourceManagerPlanReviewState {
+    const requestKey = JSON.stringify([profile, region, jobId])
+    const [reviewKey, setReviewKey] = useState('')
     const [planReview, setPlanReview] = useState<OciResourceManagerPlanReview | undefined>(undefined)
     const [planReviewError, setPlanReviewError] = useState('')
 
@@ -62,6 +64,7 @@ export function useResourceManagerPlanReview({
         const pollPlanReview = (attempt: number) => {
             OciApiFacade.getResourceManagerPlanReview(profile, region, jobId).then((review) => {
                 if (cancelled) return
+                setReviewKey(requestKey)
                 setPlanReview(review)
                 setPlanReviewError('')
                 if (!review.terminal && attempt < RESOURCE_MANAGER_PLAN_POLL_MAX_ATTEMPTS) {
@@ -71,6 +74,7 @@ export function useResourceManagerPlanReview({
                 }
             }).catch((reason) => {
                 if (cancelled) return
+                setReviewKey(requestKey)
                 setPlanReview(undefined)
                 setPlanReviewError(formatOciBackendError(reason))
             })
@@ -84,7 +88,7 @@ export function useResourceManagerPlanReview({
         }
     }, [jobId, profile, region, timeoutMessage])
 
-    return { planReview, planReviewError }
+    return reviewKey === requestKey ? { planReview, planReviewError } : { planReview: undefined, planReviewError: '' }
 }
 
 export const OcdResourceManagerPlanReviewPanel = ({

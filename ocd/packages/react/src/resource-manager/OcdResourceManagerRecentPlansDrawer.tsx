@@ -5,11 +5,13 @@ import {
     removeResourceManagerRecentPlan,
     type OcdResourceManagerRecentPlan,
 } from './OcdResourceManagerPlanRegistry'
+import { resourceManagerHandoffFreshness, useResourceManagerPlanContext } from './OcdResourceManagerHandoff'
 import { OcdResourceManagerRecentPlans } from './OcdResourceManagerRecentPlans'
 
 export interface OcdResourceManagerRecentPlansDrawerProps {
     onClose: () => void
     open: boolean
+    requestedPlan?: OcdResourceManagerRecentPlan
 }
 
 export const formatResourceManagerRecentPlanJobCount = (count: number): string =>
@@ -33,9 +35,12 @@ export const useResourceManagerRecentPlanCount = (): number => {
 export const OcdResourceManagerRecentPlansDrawer = ({
     onClose,
     open,
+    requestedPlan,
 }: OcdResourceManagerRecentPlansDrawerProps): JSX.Element | null => {
     const [plans, setPlans] = useState<OcdResourceManagerRecentPlan[]>([])
     const [selectedPlan, setSelectedPlan] = useState<OcdResourceManagerRecentPlan | undefined>(undefined)
+    const currentDigest = useResourceManagerPlanContext(selectedPlan)
+    const freshness = resourceManagerHandoffFreshness(selectedPlan, currentDigest)
     const { planReview, planReviewError } = useResourceManagerPlanReview({
         profile: selectedPlan?.profile ?? '',
         region: selectedPlan?.region ?? '',
@@ -62,6 +67,8 @@ export const OcdResourceManagerRecentPlansDrawer = ({
             window.removeEventListener('storage', onStorage)
         }
     }, [open, refreshPlans])
+
+    useEffect(() => { if (open && requestedPlan) setSelectedPlan(requestedPlan) }, [open, requestedPlan])
 
     const onReview = (plan: OcdResourceManagerRecentPlan) => {
         setSelectedPlan(plan)
@@ -91,12 +98,13 @@ export const OcdResourceManagerRecentPlansDrawer = ({
                 onReview={onReview}
                 plans={plans}
             />
+            {selectedPlan && <div role='status'>Plan freshness: {freshness}{freshness !== 'current' && ' — apply unavailable.'}</div>}
             {selectedPlan && (
                 <OcdResourceManagerPlanReviewPanel
                     lifecycleState='LOADED'
                     messages={{
                         waiting: `Polling Resource Manager PLAN ${selectedPlan.jobId}...`,
-                        ready: 'Plan succeeded. Open the Resource Manager export dialog to apply with explicit confirmation.',
+                        ready: freshness === 'current' ? 'Plan succeeded. Open the Resource Manager export dialog to apply with explicit confirmation.' : 'Apply is unavailable until the plan is current.',
                     }}
                     planReview={planReview}
                     planReviewError={planReviewError}

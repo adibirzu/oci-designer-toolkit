@@ -11,6 +11,8 @@ import { OciModelResources } from '@ocd/model'
 import { OcdResourceManagerExporter } from '@ocd/export'
 import { OcdDocument } from "../OcdDocument"
 import { formatResourceManagerPlanReviewMessage, useResourceManagerPlanReview } from "../../resource-manager/OcdResourceManagerPlanReview"
+import { canApplyResourceManagerPlan, getResourceManagerPlanContext, resourceManagerHandoffFreshness, useResourceManagerPlanContext } from "../../resource-manager/OcdResourceManagerHandoff"
+import { OcdResourceManagerApplyButton } from "../../resource-manager/OcdResourceManagerApplyButton"
 import { OcdResourceManagerRecentPlans } from "../../resource-manager/OcdResourceManagerRecentPlans"
 import {
     loadResourceManagerRecentPlans,
@@ -18,12 +20,6 @@ import {
     saveResourceManagerRecentPlan,
     type OcdResourceManagerRecentPlan,
 } from "../../resource-manager/OcdResourceManagerPlanRegistry"
-
-interface ResourceManagerPlanJob {
-    stackId: string
-    stackDisplay: string
-    jobId: string
-}
 
 export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: QueryDialogProps): JSX.Element => {
     const loadingState = '......Reading OCI Config'
@@ -43,7 +39,9 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
     const [selectedStack, setSelectedStack] = useState('')
     const [stackName, setStackName] = useState('')
     const [stacks, setStacks] = useState<OciResourceManagerStack[]>([])
-    const [lastPlanJob, setLastPlanJob] = useState<ResourceManagerPlanJob | undefined>(undefined)
+    const [lastPlanJob, setLastPlanJob] = useState<OcdResourceManagerRecentPlan | undefined>(undefined)
+    const currentDigest = useResourceManagerPlanContext(lastPlanJob)
+    const freshness = resourceManagerHandoffFreshness(lastPlanJob, currentDigest)
     const [recentPlans, setRecentPlans] = useState<OcdResourceManagerRecentPlan[]>([])
     const [applyApproval, setApplyApproval] = useState('')
     const [actionStatus, setActionStatus] = useState('')
@@ -184,8 +182,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
             const stackId = results.stack?.id ?? selectedStack
             const jobDisplay = results.job?.id ? ` Plan job ${results.job.id} submitted.` : ''
             if (stackId && results.job?.id) {
-                setLastPlanJob({ stackId, stackDisplay, jobId: results.job.id })
-                saveResourceManagerRecentPlan({
+                const saved = saveResourceManagerRecentPlan({
                     origin: 'designer',
                     profile: selectedProfile,
                     region: selectedRegion,
@@ -193,6 +190,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
                     stackId,
                     jobId: results.job.id,
                 })
+                setLastPlanJob(saved)
                 setRecentPlans(loadResourceManagerRecentPlans())
             } else {
                 setLastPlanJob(undefined)
@@ -216,8 +214,12 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
             setActionError('Run a Resource Manager plan before applying.')
             return
         }
-        if (lastPlanJob.stackId.trim() === '') {
+        if (!lastPlanJob.stackId?.trim()) {
             setActionError('This recent plan does not include a stack id, so apply is unavailable. Re-run the plan from a selected stack first.')
+            return
+        }
+        if (!canApplyResourceManagerPlan(lastPlanJob, getResourceManagerPlanContext(lastPlanJob), Boolean(planReview?.readyToApply && !planReviewError))) {
+            setActionError('Plan is stale, unavailable, or its freshness is unknown. Reopen Discovery and submit or review a current plan.')
             return
         }
         if (!planReview?.readyToApply) {
@@ -235,7 +237,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
             approval: applyApproval,
         }).then((results) => {
             const jobDisplay = results.job?.id ? ` Apply job ${results.job.id} submitted.` : ' Apply job submitted.'
-            setActionStatus(`Applying reviewed plan for stack ${lastPlanJob.stackDisplay}.${jobDisplay}`)
+            setActionStatus(`Applying reviewed plan for stack ${lastPlanJob.stackName}.${jobDisplay}`)
             setApplyApproval('')
             setWorkingClassName('ocd-query-wrapper hidden')
         }).catch((reason) => {
@@ -262,11 +264,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
         setSelectedRegion(plan.region)
         loadRegions(plan.profile, plan.region)
         loadCompartments(plan.profile)
-        setLastPlanJob({
-            stackId: plan.stackId ?? '',
-            stackDisplay: plan.stackName,
-            jobId: plan.jobId,
-        })
+        setLastPlanJob(plan)
         setApplyApproval('')
     }
     const onForgetRecentPlan = (plan: OcdResourceManagerRecentPlan) => {
@@ -282,7 +280,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
 
     const actionButtonLabel = createStack ? 'Create Stack + Plan' : 'Update Stack + Plan'
     const planLifecycleState = planReview?.job.lifecycleState ?? 'SUBMITTED'
-    const planReadyToApply = Boolean(planReview?.readyToApply && lastPlanJob?.stackId)
+    const planReadyToApply = Boolean(lastPlanJob?.stackId && canApplyResourceManagerPlan(lastPlanJob, currentDigest, Boolean(planReview?.readyToApply && !planReviewError)))
    
     return (
         <div className={className}>
@@ -336,6 +334,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
                             plans={recentPlans}
                         />
                         {lastPlanJob && <>
+                            <div role='status'>Plan freshness: {freshness}{freshness !== 'current' && ' — apply unavailable.'}</div>
                             <div>Reviewed Plan</div><div className="ocd-resource-manager-status">
                                 <span>{lastPlanJob.jobId} ({planLifecycleState})</span>
                                 {planReviewError && <span className="ocd-resource-manager-error"> {planReviewError}</span>}
@@ -360,7 +359,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
                     <div>
                         <div className="ocd-dialog-button ocd-dialog-cancel-button"><button onClick={onClickCancel}>Cancel</button></div>
                         <div className="ocd-dialog-button ocd-dialog-cancel-button"><button onClick={onClickStackAction}>{actionButtonLabel}</button></div>
-                        {lastPlanJob && <div className="ocd-dialog-button ocd-dialog-cancel-button"><button onClick={onClickApplyReviewedPlan} disabled={!planReadyToApply || applyApproval.trim() !== 'APPLY'}>Apply Reviewed Plan</button></div>}
+                        <OcdResourceManagerApplyButton freshness={freshness} ready={planReadyToApply} approval={applyApproval} onApply={onClickApplyReviewedPlan} />
                     </div>
                 </div>
             </div>

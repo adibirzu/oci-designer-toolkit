@@ -9,6 +9,7 @@ export interface OcdResourceManagerRecentPlan {
     jobId: string
     stackId?: string
     packageDigest?: string
+    targetCompartmentId?: string
     submittedAt: string
 }
 
@@ -18,7 +19,7 @@ export interface OcdResourceManagerRecentPlanFilter {
     region?: string
 }
 
-export type OcdResourceManagerRecentPlanReviewState = 'missing' | 'current' | 'stale'
+export type OcdResourceManagerRecentPlanReviewState = 'missing' | 'unknown' | 'current' | 'stale'
 
 export interface OcdResourceManagerRecentPlanReviewSummary {
     state: OcdResourceManagerRecentPlanReviewState
@@ -106,6 +107,7 @@ export const saveResourceManagerRecentPlan = (
         jobId: plan.jobId.trim(),
         stackId: plan.stackId?.trim(),
         packageDigest: plan.packageDigest?.trim(),
+        targetCompartmentId: plan.targetCompartmentId?.trim(),
         submittedAt: plan.submittedAt ?? new Date().toISOString(),
     }
     if (!isRecentPlan(normalizedPlan)) return undefined
@@ -142,7 +144,10 @@ export const buildResourceManagerRecentPlanReviewSummary = (
     }
     const planDigest = plan.packageDigest?.trim() ?? ''
     const expectedDigest = currentPackageDigest.trim()
-    if (plan.origin === 'discovery' && expectedDigest && planDigest !== expectedDigest) {
+    if (plan.origin === 'discovery' && (!expectedDigest || !planDigest)) {
+        return { state: 'unknown', label: 'Recent PLAN freshness unknown', detail: 'Open the matching Discovery context before apply.' }
+    }
+    if (plan.origin === 'discovery' && planDigest !== expectedDigest) {
         return {
             state: 'stale',
             label: 'Recent PLAN stale',
