@@ -40,14 +40,25 @@ const reportMenuFileError = (source: string, reason: unknown): void => {
 // const googleSvgThemeCss = svgCssData['google-theme.css']
 // const svgSvgCss = svgCssData['ocd-svg.css']
 
+export interface OcdMenuContext {
+    readonly ocdDocument: OcdDocument
+    readonly setOcdDocument: (document: OcdDocument) => void
+    readonly ocdConsoleConfig: OcdConsoleConfig
+    readonly setOcdConsoleConfig: (config: OcdConsoleConfig) => void
+    readonly activeFile: { readonly name: string; readonly modified: boolean }
+    readonly setActiveFile: (file: { name: string; modified: boolean }) => void
+}
+
+export const createMenuContext = (context: OcdMenuContext): OcdMenuContext => Object.freeze({ ...context, activeFile: Object.freeze({ ...context.activeFile }) })
+
 export interface MenuItem {
     label: string
     class?: string
     trueClass?: string
     falseClass?: string
-    click?: Function
+    click?: (context: OcdMenuContext) => void
     view?: string
-    submenu?: MenuItem[] | Function
+    submenu?: MenuItem[] | ((context: OcdMenuContext) => MenuItem[])
 }
 
 // export const getSvgCssData = (design: OcdDesign): string[] => {
@@ -65,7 +76,7 @@ export const menuItems: MenuItem[] = [
         submenu: [
             {
                 label: 'New',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                     if (activeFile.modified) {
                         OcdDesignFacade.discardConfirmation().then((discard) => {
                             if (discard) {
@@ -87,7 +98,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'New from Template…',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                     const openGallery = () => {
                         const document: OcdDocument = OcdDocument.clone(ocdDocument)
                         document.dialog.templateGallery = true
@@ -104,33 +115,35 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Open',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                click: (context: OcdMenuContext) => {
+                    const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile } = context
                     if (activeFile.modified) {
                         OcdDesignFacade.discardConfirmation().then((discard) => {
-                            if (discard) loadDesign('', setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile)
+                            if (discard) loadDesignAction(context, '')
                         }).catch((resp) => {logger.warn('Discard Failed with', resp)})
                     } else {
-                        loadDesign('', setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile)
+                        loadDesignAction(context, '')
                     }
                 }
             },
             {
                 label: 'Open Recent',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                     alert('Currently not implemented.')
                 },
-                submenu: (ocdConsoleConfig: OcdConsoleConfig) => {
+                submenu: ({ ocdConsoleConfig }: OcdMenuContext) => {
                     const config = ocdConsoleConfig.config
                     return config.recentDesigns.map((r) => {return {
                         label: r,
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                        click: (context: OcdMenuContext) => {
+                            const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile } = context
                             logger.debug('Opening recent design')
                             if (activeFile.modified) {
                                 OcdDesignFacade.discardConfirmation().then((discard) => {
-                                    if (discard) loadDesign(r, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile)
+                                    if (discard) loadDesignAction(context, r)
                                 }).catch((resp) => {logger.warn('Discard Failed with', resp)})
                             } else {
-                                loadDesign(r, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile)
+                                loadDesignAction(context, r)
                             }
                         }
                     }})
@@ -138,30 +151,32 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Save',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                click: (context: OcdMenuContext) => {
+                    const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile } = context
                     OcdDesignFacade.saveDesign(ocdDocument.design, activeFile.name).then((results) => {
                         if (!results.canceled) {
                             setActiveFile({name: results.filename, modified: false})
-                            updateRecentFiles(results.filename, ocdConsoleConfig, setOcdConsoleConfig)
+                            updateRecentFilesAction(context, results.filename)
                         }
                     }).catch((resp) => {reportMenuFileError('Save design', resp)})
                 }
             },
             {
                 label: 'Save As',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                click: (context: OcdMenuContext) => {
+                    const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile } = context
                     const suggestedName = activeFile?.name && activeFile.name !== '' ? `${activeFile.name.split('.')[0]}_Copy.okit` : ''    
                     OcdDesignFacade.saveDesign(ocdDocument.design, '', suggestedName).then((results) => {
                         if (!results.canceled) {
                             setActiveFile({name: results.filename, modified: false})
-                            updateRecentFiles(results.filename, ocdConsoleConfig, setOcdConsoleConfig)
+                            updateRecentFilesAction(context, results.filename)
                         }
                     }).catch((resp) => {reportMenuFileError('Save design as', resp)})
                 }
             },
             {
                 label: 'Query',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                     if (activeFile.modified) {
                         OcdDesignFacade.discardConfirmation().then((discard) => {
                             if (discard) {
@@ -185,19 +200,20 @@ export const menuItems: MenuItem[] = [
                 submenu: [
                     {
                         label: 'Terraform',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                        click: (context: OcdMenuContext) => {
+                            const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile } = context
                             if (activeFile.modified) {
                                 OcdDesignFacade.discardConfirmation().then((discard) => {
-                                    if (discard) importFromTerraform(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile)
+                                    if (discard) importFromTerraformAction(context)
                                 }).catch((resp) => {logger.warn('Discard Failed with', resp)})
                             } else {
-                                importFromTerraform(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile)
+                                importFromTerraformAction(context)
                             }
                         }
                     },
                     {
                         label: 'OKIT Json',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                        click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                             const openFile = async () => {
                                 try {
                                     const options = {
@@ -234,31 +250,34 @@ export const menuItems: MenuItem[] = [
                     },
                     {
                         label: 'OCI Landing Zone (LZNG)',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
-                            importFromLandingZoneFiles(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig)
+                        click: (context: OcdMenuContext) => {
+                            const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
+                            importFromLandingZoneFilesAction(context)
                         }
                     },
                     {
                         label: 'draw.io Diagram',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
-                            importFromDrawio(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig)
+                        click: (context: OcdMenuContext) => {
+                            const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
+                            importFromDrawioAction(context)
                         }
                     },
                     {
                         label: 'Custom Stencil (.json)',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
-                            importStencilManifest(ocdDocument, setOcdDocument)
+                        click: (context: OcdMenuContext) => {
+                            const { ocdDocument, setOcdDocument } = context
+                            importStencilManifestAction(context)
                         }
                     },
                     // {
                     //     label: 'OCI Resources',
-                    //     click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                    //     click: (context: OcdMenuContext) => {
                     //         alert('Currently not implemented.')
                     //     }
                     // },
                     // {
                     //     label: 'Terraform State File',
-                    //     click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                    //     click: (context: OcdMenuContext) => {
                     //         alert('Currently not implemented.')
                     //     }
                     // }
@@ -266,14 +285,16 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Edit Landing Zone in Wizard',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
-                    editLandingZoneInWizard(ocdDocument, ocdConsoleConfig, setOcdConsoleConfig)
+                click: (context: OcdMenuContext) => {
+                    const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
+                    editLandingZoneInWizardAction(context)
                 }
             },
             {
                 label: 'Software & Ansible Provisioning',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
-                    openSoftwareProvisioning(ocdConsoleConfig, setOcdConsoleConfig)
+                click: (context: OcdMenuContext) => {
+                    const { ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
+                    openSoftwareProvisioningAction(context)
                 }
             },
             {
@@ -282,7 +303,7 @@ export const menuItems: MenuItem[] = [
                 submenu: [
                     {
                         label: 'Markdown',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>) => { // Convert to call to Electron API
+                        click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile }: OcdMenuContext) => { // Convert to call to Electron API
                             const suggestedFilename = activeFile.name.replaceAll('.okit', '.md')
                             const design = JSON.parse(JSON.stringify(ocdDocument.design)) // Resolve cloning issue when design changed
                             import('../data/OcdSvgCssData').then(({ getSvgCssData }) => {
@@ -300,7 +321,7 @@ export const menuItems: MenuItem[] = [
                     },
                     {
                         label: 'Terraform',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                        click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                             const suggestedFilename = activeFile.name.replaceAll('.okit', '.tf')
                             const directory = activeFile.name.split('/').slice(0, -1).join('/')
                             const design = JSON.parse(JSON.stringify(ocdDocument.design)) // Resolve cloning issue when design changed
@@ -316,7 +337,7 @@ export const menuItems: MenuItem[] = [
                     },
                     {
                         label: 'Excel',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                        click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                             const suggestedFilename = activeFile.name.replaceAll('.okit', '.xlsx')
                             const design = JSON.parse(JSON.stringify(ocdDocument.design)) // Resolve cloning issue when design changed
                             logger.debug('Export Excel')
@@ -335,19 +356,19 @@ export const menuItems: MenuItem[] = [
                         submenu: [
                             {
                                 label: 'PNG',
-                                click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                                click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                                     alert('Currently not implemented.')
                                 }
                             },
                             {
                                 label: 'JPEG',
-                                click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                                click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                                     alert('Currently not implemented.')
                                 }
                             },
                             {
                                 label: 'SVG',
-                                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>) => {
+                                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile }: OcdMenuContext) => {
                                     const design = JSON.parse(JSON.stringify(ocdDocument.design)) // Resolve cloning issue when design changed
                                     const suggestedFilename = activeFile.name.replaceAll('.okit', '.svg')
                                     const directory = activeFile.name.split('/').slice(0, -1).join('/')
@@ -368,7 +389,7 @@ export const menuItems: MenuItem[] = [
                     },
                     {
                         label: 'OKIT Json',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                        click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                             const saveFile = async (ocdDocument: OcdDocument) => {
                                 try {
                                     const options = {
@@ -400,7 +421,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Load Reference Data',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                     const clone = OcdConsoleConfig.clone(ocdConsoleConfig)
                     clone.queryReferenceData = !ocdConsoleConfig.queryReferenceData
                     logger.debug('Setting Reference Data Query')
@@ -415,91 +436,91 @@ export const menuItems: MenuItem[] = [
         submenu: [
             {
                 label: 'Designer',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'designer'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Documentation',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'documentation'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Variables',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'variables'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Common Tags',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'tags'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'BoM',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'bom'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Discovery',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'discovery'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'OKIT Classic 0.70 Parity',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'classic'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Architecture Agent',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'agent'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Integration Hub',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'integrations'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Markdown',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'markdown'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Tabular',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'tabular'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             },
             {
                 label: 'Terraform',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'terraform'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
                 }
             }
             // {
             //     label: 'Validation Results',
-            //     click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+            //     click: (context: OcdMenuContext) => {
             //         ocdConsoleConfig.config.displayPage = 'validation'
             //         setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
             //     }
@@ -513,15 +534,15 @@ export const menuItems: MenuItem[] = [
         submenu: [
             {
                 label: 'Layers',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                     alert('Currently not implemented.')
                 },
-                submenu: (ocdConsoleConfig: OcdConsoleConfig, ocdDocument: OcdDocument) => {
+                submenu: ({ ocdConsoleConfig, ocdDocument }: OcdMenuContext) => {
                     const page: OcdViewPage = ocdDocument.getActivePage()
                     return page.layers.map((layer: OcdViewLayer) => {return {
                         label: ocdDocument.getLayerName(layer.id),
                         class: layer.visible ? 'eye-show' : 'eye-hide',
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                        click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                             const page: OcdViewPage = ocdDocument.getActivePage()
                             // @ts-ignore 
                             page.layers.find((l: OcdViewLayer) => l.id === layer.id).visible = !layer.visible
@@ -534,7 +555,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Reset View',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                     const clone = OcdDocument.clone(ocdDocument)
                     clone.resetPanZoom()
                     setOcdDocument(clone)
@@ -542,7 +563,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Zoom In',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                     const clone = OcdDocument.clone(ocdDocument)
                     clone.zoomIn()
                     setOcdDocument(clone)
@@ -550,7 +571,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Zoom Out',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function) => {
+                click: ({ ocdDocument, setOcdDocument }: OcdMenuContext) => {
                     const clone = OcdDocument.clone(ocdDocument)
                     clone.zoomOut()
                     setOcdDocument(clone)
@@ -565,7 +586,7 @@ export const menuItems: MenuItem[] = [
         submenu: [
             {
                 label: 'To Front',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     const coords = ocdDocument.getCoords(ocdDocument.selectedResource.coordsId)
                     const page = ocdDocument.getPage(ocdDocument.selectedResource.pageId)
                     if (coords) {ocdDocument.toFront(coords, page.id)}
@@ -574,7 +595,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'To Back',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     const coords = ocdDocument.getCoords(ocdDocument.selectedResource.coordsId)
                     const page = ocdDocument.getPage(ocdDocument.selectedResource.pageId)
                     if (coords) {ocdDocument.toBack(coords, page.id)}
@@ -583,7 +604,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Bring Forward',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     const coords = ocdDocument.getCoords(ocdDocument.selectedResource.coordsId)
                     const page = ocdDocument.getPage(ocdDocument.selectedResource.pageId)
                     if (coords) {ocdDocument.bringForward(coords, page.id)}
@@ -592,7 +613,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Send Backward',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     const coords = ocdDocument.getCoords(ocdDocument.selectedResource.coordsId)
                     const page = ocdDocument.getPage(ocdDocument.selectedResource.pageId)
                     if (coords) {ocdDocument.sendBackward(coords, page.id)}
@@ -605,7 +626,7 @@ export const menuItems: MenuItem[] = [
                 submenu: () => {
                     return Object.entries(autoLayoutOptions).map(([k, v]) => {return {
                         label: v,
-                        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, activeFile: Record<string, any>, setActiveFile: Function) => {
+                        click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile }: OcdMenuContext) => {
                             ocdDocument.autoLayout(ocdDocument.getActivePage().id, true, k === 'default' ? ocdConsoleConfig.config.defaultAutoArrangeStyle : k)
                             setOcdDocument(OcdDocument.clone(ocdDocument))            
                         }
@@ -616,7 +637,7 @@ export const menuItems: MenuItem[] = [
     },
     {
         label: 'Library',
-        click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+        click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
             ocdConsoleConfig.config.displayPage = 'library'
             setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
         }
@@ -627,7 +648,7 @@ export const menuItems: MenuItem[] = [
         submenu: [
             {
                 label: 'Release Notes',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'help'
                     ocdConsoleConfig.config.helpPage = 'releasenotes'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
@@ -635,7 +656,7 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'User Guide',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     ocdConsoleConfig.config.displayPage = 'help'
                     ocdConsoleConfig.config.helpPage = 'userguide'
                     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
@@ -643,13 +664,13 @@ export const menuItems: MenuItem[] = [
             },
             {
                 label: 'Web Site',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     OcdExternalFacade.openExternalUrl('https://github.com/oracle/oci-designer-toolkit').then((resp) => {logger.warn('Open Succeeded with', resp)}).catch((resp) => {logger.warn('Open Failed with', resp)})
                 }
             },
             {
                 label: 'Report Issue',
-                click: (ocdDocument: OcdDocument, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+                click: ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: OcdMenuContext) => {
                     OcdExternalFacade.openExternalUrl('https://github.com/oracle/oci-designer-toolkit/issues/new').then((resp) => {logger.warn('Open Succeeded with', resp)}).catch((resp) => {logger.warn('Open Failed with', resp)})
                 }
             },
@@ -657,7 +678,10 @@ export const menuItems: MenuItem[] = [
     }
 ]
 
-export const updateRecentFiles = (filename: string, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => {
+export const updateRecentFiles = (filename: string, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => updateRecentFilesAction({ ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'] }, filename)
+
+const updateRecentFilesAction = (context: Pick<OcdMenuContext, 'ocdConsoleConfig' | 'setOcdConsoleConfig'>, filename: string) => {
+    const { ocdConsoleConfig, setOcdConsoleConfig } = context
     if (filename && filename !== '') {
         OcdConfigFacade.loadConsoleConfig().then((results) => {
             logger.debug('Load Console Config')
@@ -674,21 +698,27 @@ export const updateRecentFiles = (filename: string, ocdConsoleConfig: OcdConsole
     }
 }
 
-export const loadDesign = (filename: string, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, setActiveFile: Function): Promise<any> => {
+export const loadDesign = (filename: string, setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, setActiveFile: Function) => loadDesignAction({ setOcdDocument: setOcdDocument as OcdMenuContext['setOcdDocument'], ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'], setActiveFile: setActiveFile as OcdMenuContext['setActiveFile'] }, filename)
+
+const loadDesignAction = (context: Pick<OcdMenuContext, 'setOcdDocument' | 'ocdConsoleConfig' | 'setOcdConsoleConfig' | 'setActiveFile'>, filename: string): Promise<any> => {
+    const { setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile } = context
     return OcdDesignFacade.loadDesign(filename).then((results) => {
         if (!results.canceled) {
             const ocdDocument = OcdDocument.new()
             ocdDocument.design = results.design
             setOcdDocument(ocdDocument)
             setActiveFile({name: results.filename, modified: false})
-            updateRecentFiles(results.filename, ocdConsoleConfig, setOcdConsoleConfig)
+            updateRecentFilesAction(context, results.filename)
             ocdConsoleConfig.config.displayPage = 'designer'
             setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
         }
     }).catch((resp) => {reportMenuFileError('Design load', resp)})
 }
 
-export const importFromTerraform = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, setActiveFile: Function): Promise<any> => {
+export const importFromTerraform = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, setActiveFile: Function) => importFromTerraformAction({ setOcdDocument: setOcdDocument as OcdMenuContext['setOcdDocument'], ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'], setActiveFile: setActiveFile as OcdMenuContext['setActiveFile'] })
+
+const importFromTerraformAction = (context: Pick<OcdMenuContext, 'setOcdDocument' | 'ocdConsoleConfig' | 'setOcdConsoleConfig' | 'setActiveFile'>): Promise<any> => {
+    const { setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile } = context
     return OcdDesignFacade.importFromTerraform().then((results) => {
         logger.debug('importFromTerraform: results received')
         if (!results.canceled) {
@@ -707,7 +737,7 @@ export const importFromTerraform = (setOcdDocument: Function, ocdConsoleConfig: 
             ocdDocument.autoLayout(ocdDocument.getActivePage().id, true, ocdConsoleConfig.config.defaultAutoArrangeStyle)
             setOcdDocument(ocdDocument)
             // setActiveFile({name: results.filename.replaceAll('.tf', '.okit'), modified: false})
-            // updateRecentFiles(results.filename, ocdConsoleConfig, setOcdConsoleConfig)
+            // updateRecentFilesAction(context, results.filename)
             ocdConsoleConfig.config.displayPage = 'designer'
             setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
         }
@@ -723,7 +753,10 @@ export const importFromTerraform = (setOcdDocument: Function, ocdConsoleConfig: 
  * design is flagged lzOrigin=true (by buildOcdDesignFromLz), so further non-LZ
  * stencils dropped onto it route through the LZ placement resolver.
  */
-export const importFromLandingZoneFiles = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function): Promise<any> => {
+export const importFromLandingZoneFiles = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => importFromLandingZoneFilesAction({ setOcdDocument: setOcdDocument as OcdMenuContext['setOcdDocument'], ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'] })
+
+const importFromLandingZoneFilesAction = (context: Pick<OcdMenuContext, 'setOcdDocument' | 'ocdConsoleConfig' | 'setOcdConsoleConfig'>): Promise<any> => {
+    const { setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
     const pickFiles = async (): Promise<{ name: string; content: string }[]> => {
         const options = {
             multiple: true,
@@ -772,7 +805,10 @@ export const importFromLandingZoneFiles = (setOcdDocument: Function, ocdConsoleC
  * Stages a one-shot wizard seed (config + title + add-on toggles) and switches
  * the console to the Landing Zone page, which consumes the seed on mount.
  */
-export const editLandingZoneInWizard = (ocdDocument: OcdDocument, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function): void => {
+export const editLandingZoneInWizard = (ocdDocument: OcdDocument, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => editLandingZoneInWizardAction({ ocdDocument, ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'] })
+
+const editLandingZoneInWizardAction = (context: Pick<OcdMenuContext, 'ocdDocument' | 'ocdConsoleConfig' | 'setOcdConsoleConfig'>): void => {
+    const { ocdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
     const seed = lzConfigToWizardSeed(ocdDocument?.design)
     if (!seed) {
         alert('This design was not created by the Landing Zone wizard, so there is no Landing Zone configuration to edit. Create or import a Landing Zone design first.')
@@ -784,7 +820,10 @@ export const editLandingZoneInWizard = (ocdDocument: OcdDocument, ocdConsoleConf
 }
 
 /** Switch to the Software & Ansible Provisioning page for the current design. */
-export const openSoftwareProvisioning = (ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function): void => {
+export const openSoftwareProvisioning = (ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => openSoftwareProvisioningAction({ ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'] })
+
+const openSoftwareProvisioningAction = (context: Pick<OcdMenuContext, 'ocdConsoleConfig' | 'setOcdConsoleConfig'>): void => {
+    const { ocdConsoleConfig, setOcdConsoleConfig } = context
     ocdConsoleConfig.config.displayPage = 'software'
     setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
 }
@@ -797,7 +836,10 @@ export const openSoftwareProvisioning = (ocdConsoleConfig: OcdConsoleConfig, set
  * auto-arranges and switches to the Designer. Compressed .drawio files raise a
  * clear "re-export uncompressed" error.
  */
-export const importFromDrawio = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function): Promise<any> => {
+export const importFromDrawio = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => importFromDrawioAction({ setOcdDocument: setOcdDocument as OcdMenuContext['setOcdDocument'], ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'] })
+
+const importFromDrawioAction = (context: Pick<OcdMenuContext, 'setOcdDocument' | 'ocdConsoleConfig' | 'setOcdConsoleConfig'>): Promise<any> => {
+    const { setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
     const pickFile = async (): Promise<{ name: string; content: string }> => {
         const options = {
             multiple: false,
@@ -842,7 +884,10 @@ export const importFromDrawio = (setOcdDocument: Function, ocdConsoleConfig: Ocd
  * icon CSS is injected immediately; the imported stencils then appear in the
  * palette and can be dropped onto the canvas.
  */
-export const importStencilManifest = (ocdDocument: OcdDocument, setOcdDocument: Function): Promise<any> => {
+export const importStencilManifest = (ocdDocument: OcdDocument, setOcdDocument: Function) => importStencilManifestAction({ ocdDocument, setOcdDocument: setOcdDocument as OcdMenuContext['setOcdDocument'] })
+
+const importStencilManifestAction = (context: Pick<OcdMenuContext, 'ocdDocument' | 'setOcdDocument'>): Promise<any> => {
+    const { ocdDocument, setOcdDocument } = context
     const pickFile = async (): Promise<string> => {
         const options = {
             multiple: false,

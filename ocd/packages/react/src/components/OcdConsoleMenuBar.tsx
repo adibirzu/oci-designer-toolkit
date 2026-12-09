@@ -4,7 +4,7 @@
 */
 
 import { useContext, useState } from 'react'
-import { menuItems, MenuItem } from './Menu'
+import { menuItems, MenuItem, createMenuContext } from './Menu'
 import OcdDocument from './OcdDocument'
 import { ConsoleMenuProps, OcdActiveFile } from '../types/Console'
 import OcdConsoleConfig from './OcdConsoleConfiguration'
@@ -19,7 +19,8 @@ const OcdConsoleMenuItem = ({ menuItem, depth, ocdDocument, setOcdDocument, ocdC
     const onMouseEnter = () => {setDropdown(true)}
     const onMouseLeave = () => {setDropdown(false)}
     const closeDropdown = () => {setDropdown(!dropdown)}
-    const onClick = () => {menuItem.click(ocdDocument, (ocdDocument: OcdDocument) => setOcdDocument(ocdDocument), ocdConsoleConfig, (ocdConsoleConfig: OcdConsoleConfig) => setOcdConsoleConfig(ocdConsoleConfig), activeFile, (activeFile: OcdActiveFile) => setActiveFile(activeFile))}
+    const context = createMenuContext({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile })
+    const onClick = () => {menuItem.click(context)}
     // console.debug('OcdConsoleMenuItem:', menuItem.label, menuItem.click)
     return (
         <li
@@ -42,11 +43,11 @@ const OcdConsoleMenuItem = ({ menuItem, depth, ocdDocument, setOcdDocument, ocdC
                     setOcdDocument={(ocdDocument: OcdDocument) => setOcdDocument(ocdDocument)}
                 />
                 </>
-            ) : menuItem.submenu && menuItem.submenu(ocdConsoleConfig, ocdDocument).length > 0 ? (
+            ) : menuItem.submenu && menuItem.submenu(context).length > 0 ? (
                 <>
                 <a href='#' className={`${menuItem.submenu && depth > 0 ? 'ocd-submenu-item-has-submenu' : ''}`} onClick={() => console.info(`Clicked ${menuItem.label}`)}>{menuItem.label}</a>
                 <OcdConsoleSubMenu
-                    submenus={menuItem.submenu(ocdConsoleConfig, ocdDocument)}
+                    submenus={menuItem.submenu(context)}
                     dropdown={dropdown}
                     depth={depth}
                     ocdConsoleConfig={ocdConsoleConfig} 

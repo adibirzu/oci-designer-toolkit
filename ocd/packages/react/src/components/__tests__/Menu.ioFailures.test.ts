@@ -75,7 +75,7 @@ describe('menu file failures', () => {
         ['Save As', 'saveDesign'],
         ['Terraform export', 'exportToTerraform'],
     ] as const)('reports %s failures without changing the active document or file', async (action, method) => {
-        const { menuItems } = await import('../Menu')
+        const { menuItems, createMenuContext } = await import('../Menu')
         const fileMenu = menuItems.find(item => item.label === 'File')!.submenu as import('../Menu').MenuItem[]
         const items = action === 'Terraform export'
             ? fileMenu.find(item => item.label === 'Export')!.submenu as import('../Menu').MenuItem[]
@@ -88,7 +88,7 @@ describe('menu file failures', () => {
         const document = OcdDocument.new()
         const setDocument = vi.fn()
         const setFile = vi.fn()
-        item.click!(document, setDocument, new OcdConsoleConfig(), vi.fn(), { name: 'design.okit', modified: true }, setFile)
+        item.click!(createMenuContext({ ocdDocument: document, setOcdDocument: setDocument, ocdConsoleConfig: new OcdConsoleConfig(), setOcdConsoleConfig: vi.fn(), activeFile: { name: 'design.okit', modified: true }, setActiveFile: setFile }))
         await vi.waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringMatching(/file operation failed/i)))
         expect(setDocument).not.toHaveBeenCalled()
         expect(setFile).not.toHaveBeenCalled()
