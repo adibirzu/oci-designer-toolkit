@@ -1,0 +1,6 @@
+{
+  "oci_unspecified.tf": [
+    "\n# ======================================================================\n# === Auto Generated Code All Edits Will Be Lost During Regeneration ===\n# ======================================================================\n    ",
+    "\n# ------ Create Drg Route Distribution Statement\nresource \"oci_core_drg_route_distribution_statement\" \"accept_attachment\" {\n    \n    action = \"ACCEPT\"\n    drg_route_distribution_id = var.distribution_id\n    priority = 10\n    match_criteria {\n        drg_attachment_id = \"<SYNTHETIC_DRG_ATTACHMENT_ID>\"\n        match_type = \"DRG_ATTACHMENT_ID\"\n    }\n    \n}\n\nlocals {\n    accept_attachment_id = oci_core_drg_route_distribution_statement.accept_attachment.id\n    \n}\n\n\n"
+  ]
+}
