@@ -16,6 +16,7 @@ export type AdditionalFiles = {
 }
 
 export class OcdCodeGenerator {
+    protected preserveOptionalValues = new Set<string>()
     commonElements: string[] = []
     commonIgnoreElements: string[] = []
     prefix: string = 'Oci'

@@ -4,12 +4,13 @@
 */
 
 import { OcdModelGenerator } from './OcdModelGenerator.js'
-import { commonElements, commonIgnoreElements } from './data/OciCommonResourceProperties.js'
+import { commonElements, commonIgnoreElements, preserveOptionalValues } from './data/OciCommonResourceProperties.js'
 
 export class OciModelGenerator extends OcdModelGenerator {
     constructor () {
         super('Oci')
         this.ignoreAttributes = [...commonElements, ...commonIgnoreElements]
+        this.preserveOptionalValues = preserveOptionalValues
     }
 }
 

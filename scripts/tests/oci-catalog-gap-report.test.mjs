@@ -19,7 +19,14 @@ test('report is reproducible and includes only unmapped provider resources', () 
     const bytes = readFileSync(output, 'utf8');
     const report = JSON.parse(bytes);
     const names = report.gaps.map(gap => gap.type);
-    assert.ok(names.includes('oci_core_capture_filter'));
+    assert.ok(names.includes('oci_core_virtual_network'));
+    for (const admitted of [
+      'oci_core_capture_filter',
+      'oci_core_compute_capacity_topology',
+      'oci_core_console_history',
+      'oci_identity_authentication_policy',
+      'oci_identity_customer_secret_key',
+    ]) assert.ok(!names.includes(admitted), admitted);
     assert.ok(!names.includes('oci_core_vcn'));
     assert.equal(new Set(names).size, names.length);
     for (let i = 1; i < report.gaps.length; i++) {

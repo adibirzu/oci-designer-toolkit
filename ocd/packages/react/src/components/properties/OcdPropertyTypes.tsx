@@ -106,6 +106,21 @@ export interface ResourceProperty extends ResourceProperties {
     attribute: ResourcePropertyAttributes
 }
 
+export const OcdOptionalObjectProperty = (props: ResourceProperty & { create: () => object, children: JSX.Element }): JSX.Element => {
+    const { attribute, resource, rootResource, create, children } = props
+    const { commit } = usePropertyField(props)
+    const present = resource[attribute.key] !== undefined
+    return (
+        <div className='ocd-property-row'>
+            <button type='button' disabled={rootResource.locked || rootResource.editLocked}
+                onClick={() => commit(present ? undefined : create(), true)}>
+                {present ? 'Remove' : 'Add'} {attribute.label}
+            </button>
+            {present && children}
+        </div>
+    )
+}
+
 export const isPropertyDisplayConditionTrue = (conditional: boolean, condition: ResourcePropertyCondition | ResourcePropertyCondition[], resource: OcdResource, rootResource: OcdResource): boolean => {
     return OcdUtils.isPropertyConditionTrue(conditional, condition, resource, resource)
 }
@@ -255,19 +270,16 @@ export const OcdLookupProperty = (props: ResourceProperty): JSX.Element => {
 
 export const OcdLookupListProperty = (props: ResourceProperty): JSX.Element => {
     const { ocdDocument, resource, config, attribute, rootResource } = props
-    const { properties, className, cloneDocument, markModified } = usePropertyField(props)
+    const { properties, className, commit } = usePropertyField(props)
+    const selected = resource[attribute.key]
+    const selectedIds: string[] = Array.isArray(selected) ? selected : []
     const resourceType = OcdUtils.toResourceType(attribute.lookupResource)
     const baseFilter = (r: any) => r.resourceType !== resourceType || r.id !== resource.id
     const customFilter = config && config.resourceFilter ? (r: any) => config.resourceFilter && config.resourceFilter(r, resource, rootResource) : config && config.simpleFilter ? config.simpleFilter : () => true
     const resources = attribute.provider === 'oci' ? ocdDocument.getOciResourceList(attribute.lookupResource ? attribute.lookupResource : '').filter(customFilter).filter(baseFilter) : []
     const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const id = e.target.id
-        const checked = e.target.checked
-        if (checked) resource[attribute.key].push(id)
-        else resource[attribute.key] = resource[attribute.key].filter((s: string) => s !== id)
-        // TODO: Replace with a performant Solution
-        cloneDocument()
-        markModified()
+        commit(e.target.checked ? [...selectedIds, id] : selectedIds.filter(value => value !== id), true)
     }
     return (
         <div className={className}>
@@ -275,7 +287,7 @@ export const OcdLookupListProperty = (props: ResourceProperty): JSX.Element => {
             <div>
                 <div className='ocd-set-lookup'>
                     {resources.map((r: OcdResource) => {
-                            return <div key={r.id}><input type='checkbox' id={r.id} key={r.id} {...properties} onChange={onChange} checked={resource[attribute.key].includes(r.id)}></input><label htmlFor={r.id}>{r.displayName}</label></div>
+                            return <div key={r.id}><input type='checkbox' id={r.id} key={r.id} {...properties} onChange={onChange} checked={selectedIds.includes(r.id)}></input><label htmlFor={r.id}>{r.displayName}</label></div>
                         })}
                 </div>
             </div>

@@ -145,6 +145,9 @@ export const elementOverrides: OcdElementOverrides = {
     },
     "required": {
         "common": {},
+        "oci_core_compute_capacity_topology": {
+            "capacity_source": true
+        },
         "oci_core_security_list": {
             "egress_security_rules.tcp_options.source_port_range.min": false,
             "egress_security_rules.tcp_options.source_port_range.max": false,
@@ -358,6 +361,10 @@ export const elementOverrides: OcdElementOverrides = {
         ],
     },
     "types": {
+        "oci_core_capture_filter": {
+            "flow_log_capture_filter_rules": ["list", "object"],
+            "vtap_capture_filter_rules": ["list", "object"]
+        },
         "common": {},
         "oci_core_instance": {
             "assign_public_ip": ["bool"],

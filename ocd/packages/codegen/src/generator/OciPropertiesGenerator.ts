@@ -4,13 +4,14 @@
 */
 
 import { OcdPropertiesGenerator } from './OcdPropertiesGenerator.js'
-import { commonElements, commonIgnoreElements } from './data/OciCommonResourceProperties.js'
+import { commonElements, commonIgnoreElements, preserveOptionalValues } from './data/OciCommonResourceProperties.js'
 import { propertySortSequence } from './data/OciPropertySheetFieldOrder.js'
 
 export class OciPropertiesGenerator extends OcdPropertiesGenerator {
     constructor () {
         super('Oci')
         this.ignoreAttributes = [...commonElements, ...commonIgnoreElements]
+        this.preserveOptionalValues = preserveOptionalValues
         this.propertySortSequence = propertySortSequence
     }
 }

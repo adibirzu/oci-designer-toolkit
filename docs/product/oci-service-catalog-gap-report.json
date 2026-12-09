@@ -43,8 +43,8 @@
     }
   },
   "providerResourceCount": 727,
-  "mappedProviderResourceCount": 294,
-  "gapCount": 433,
+  "mappedProviderResourceCount": 299,
+  "gapCount": 428,
   "gaps": [
     {
       "type": "oci_core_app_catalog_listing_resource_version_agreement",
@@ -59,31 +59,13 @@
       "dependency": 1
     },
     {
-      "type": "oci_core_capture_filter",
-      "discovery": 1,
-      "importExport": 1,
-      "dependency": 1
-    },
-    {
       "type": "oci_core_compute_capacity_report",
       "discovery": 1,
       "importExport": 1,
       "dependency": 1
     },
     {
-      "type": "oci_core_compute_capacity_topology",
-      "discovery": 1,
-      "importExport": 1,
-      "dependency": 1
-    },
-    {
       "type": "oci_core_compute_image_capability_schema",
-      "discovery": 1,
-      "importExport": 1,
-      "dependency": 1
-    },
-    {
-      "type": "oci_core_console_history",
       "discovery": 1,
       "importExport": 1,
       "dependency": 1
@@ -156,18 +138,6 @@
     },
     {
       "type": "oci_core_virtual_network",
-      "discovery": 1,
-      "importExport": 1,
-      "dependency": 1
-    },
-    {
-      "type": "oci_identity_authentication_policy",
-      "discovery": 1,
-      "importExport": 1,
-      "dependency": 1
-    },
-    {
-      "type": "oci_identity_customer_secret_key",
       "discovery": 1,
       "importExport": 1,
       "dependency": 1

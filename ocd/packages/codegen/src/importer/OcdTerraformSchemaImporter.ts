@@ -122,9 +122,9 @@ export class OcdTerraformSchemaImporter extends OcdSchemaImporter {
                     key: this.toKey(k, keys, hierarchy),
                     name: k,
                     // @ts-ignore
-                    type: v.nesting_mode === 'list' && v.max_items === 1 ? 'object' : v.nesting_mode === 'set' ? 'list' : v.nesting_mode,
+                    type: type_overrides[id]?.[0] ?? (v.nesting_mode === 'list' && v.max_items === 1 ? 'object' : v.nesting_mode === 'set' ? 'list' : v.nesting_mode),
                     // @ts-ignore
-                    subtype: v.nesting_mode === 'set' ? 'object' : '',
+                    subtype: type_overrides[id]?.[1] ?? (v.nesting_mode === 'set' ? 'object' : ''),
                     // @ts-ignore
                     required: this.isRequired(id, key, v.required ? v.required : false),
                     // required: v.required ? v.required : false,

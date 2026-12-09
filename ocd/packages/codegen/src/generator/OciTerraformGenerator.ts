@@ -4,14 +4,21 @@
 */
 
 import { terraformMetadataOverrides } from './data/OciMetadataOverrides.js'
-import { commonElements, commonIgnoreElements } from './data/OciCommonResourceProperties.js'
+import { commonElements, commonIgnoreElements, preserveOptionalValues } from './data/OciCommonResourceProperties.js'
 import { OcdTerraformGenerator } from './OcdTerraformGenerator.js'
 
 export class OciTerraformGenerator extends OcdTerraformGenerator {
+    protected override schemaScopedCommonArguments = new Set([
+        'authentication_policy',
+        'console_history',
+        'customer_secret_key',
+    ])
+
     constructor () {
         super('Oci', commonElements, commonIgnoreElements)
         this.terraformMetadataOverrides = terraformMetadataOverrides
         this.ignoreAttributes = [...commonElements, ...commonIgnoreElements]
+        this.preserveOptionalValues = preserveOptionalValues
     }
 }
 
