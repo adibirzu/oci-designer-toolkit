@@ -156,7 +156,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
         clone.dialog.resourceManager = false
         setOcdDocument(clone)
     }
-    const onClickStackAction = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const onClickStackAction = async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault()
         setActionStatus('')
         setActionError('')
@@ -174,12 +174,11 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
         }
         setWorkingClassName('ocd-query-wrapper')
         console.debug('OcdExportToResourceManagerDialog: Selected Compartments', selectedCompartmentIds)
-        const exporter = new OcdResourceManagerExporter()
-        const terraform = exporter.export(ocdDocument.design)
-        const stackAction = createStack
-            ? OciApiFacade.createStack(selectedProfile, selectedRegion, selectedCompartmentIds[0], stackName, terraform, { operation: 'PLAN' })
-            : OciApiFacade.updateStack(selectedProfile, selectedRegion, selectedStack, terraform, { operation: 'PLAN' })
-        stackAction.then((results) => {
+        try {
+            const terraform = new OcdResourceManagerExporter().export(ocdDocument.design)
+            const results = await (createStack
+                ? OciApiFacade.createStack(selectedProfile, selectedRegion, selectedCompartmentIds[0], stackName, terraform, { operation: 'PLAN' })
+                : OciApiFacade.updateStack(selectedProfile, selectedRegion, selectedStack, terraform, { operation: 'PLAN' }))
             console.debug('OcdExportToResourceManagerDialog: Resource Manager Results', JSON.stringify(results, null, 2))
             const stackDisplay = results.stack?.displayName ? results.stack.displayName : createStack ? stackName : selectedStack
             const stackId = results.stack?.id ?? selectedStack
@@ -200,14 +199,14 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
             }
             setApplyApproval('')
             setActionStatus(`${createStack ? 'Created' : 'Updated'} stack ${stackDisplay}.${jobDisplay}`)
-            setWorkingClassName('ocd-query-wrapper hidden')
-        }).catch((reason) => {
+        } catch (reason) {
             console.warn('OcdExportToResourceManagerDialog: Resource Manager export failed', reason)
             setActionError(formatOciBackendError(reason))
             setLastPlanJob(undefined)
             setApplyApproval('')
+        } finally {
             setWorkingClassName('ocd-query-wrapper hidden')
-        })
+        }
     }
     const onClickApplyReviewedPlan = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault()
@@ -351,7 +350,7 @@ export const OcdExportToResourceManagerDialog = ({ocdDocument, setOcdDocument}: 
                             </div>
                         </>}
                         <div>Status</div><div className="ocd-resource-manager-status">
-                            {actionError && <span className="ocd-resource-manager-error">{actionError}</span>}
+                            {actionError && <span className="ocd-resource-manager-error" role="alert">{actionError}</span>}
                             {actionStatus && <span>{actionStatus}</span>}
                             {!actionError && !actionStatus && <span>Ready to package Terraform and submit a Resource Manager plan job.</span>}
                         </div>
