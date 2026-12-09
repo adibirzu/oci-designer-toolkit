@@ -31,7 +31,7 @@ export namespace OciDatascienceNotebookSession {
         return ['DatascienceProject']
     }
     export function getParentId(resource: OciDatascienceNotebookSession): string {
-        const parentId = resource.projectId ?? resource.compartmentId
+        const parentId = resource.projectId || resource.compartmentId
         return parentId
     }
     export function setParentId(resource: OciDatascienceNotebookSession, parentId: string): OciDatascienceNotebookSession {

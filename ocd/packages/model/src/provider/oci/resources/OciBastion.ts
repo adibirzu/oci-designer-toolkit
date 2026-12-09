@@ -23,7 +23,7 @@ export namespace OciBastion {
         return ['Subnet']
     }
     export function getParentId(resource: OciBastion): string {
-        const parentId = resource.targetSubnetId ?? resource.compartmentId
+        const parentId = resource.targetSubnetId || resource.compartmentId
         return parentId
     }
     export function setParentId(resource: OciBastion, parentId: string): OciBastion {

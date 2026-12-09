@@ -4,7 +4,7 @@
 */
 
 import { v4 as uuidv4 } from 'uuid'
-import { OcdAutoLayout, OcdDesign, OcdViewPage, OcdViewCoords, OcdViewLayer, OcdBaseModel, OcdViewPoint, OcdViewCoordsStyle, OcdResource, PaletteResource,
+import { OcdAutoLayout, OcdDesign, OcdViewPage, OcdViewCoords, OcdViewLayer, OcdBaseModel, OcdViewPoint, OcdViewCoordsStyle, OcdResource, PaletteResource, detachResourceParent,
     OciModelResources, OciResource,
     AwsModelResources, AwsResource,
     AzureModelResources, AzureResource,
@@ -15,6 +15,7 @@ import { OcdUtils } from '@ocd/core'
 import { additionTitleInfo } from '../data/OcdAdditionTitleInfo'
 import { OcdDragResource, OcdSelectedResourceModel, OcdSelectedResource, OcdSelectedResourceView } from '../types/Console'
 import { newCustomResourceInstance } from '../stencils/OcdStencilRegistry'
+import { buildArchitectureRelationGraph, type ArchitectureAgentReadiness, type ArchitectureReadinessCheck } from '../architecture-agent/OcdArchitectureAgent'
 
 export interface OcdAddResourceResponse {
     modelResource: OcdResource | undefined
@@ -26,6 +27,33 @@ export interface OcdCoordsBounds {
     y: number
     w: number
     h: number
+}
+
+type CoordsDetachResult =
+    | { status: 'detached'; document: OcdDocument }
+    | { status: 'unsupported'; message: string }
+
+function refreshArchitectureAgentRelations(design: OcdDesign) {
+    const agent = design.userDefined?.architectureAgent
+    if (agent?.generated !== true) return
+
+    const graph = buildArchitectureRelationGraph(design)
+    agent.relationGraph = graph
+    const readiness: ArchitectureAgentReadiness | undefined = agent.readiness
+    if (!Array.isArray(readiness?.checks)) return
+
+    // The other checks describe the original plan. Refresh the check derived from the edited model.
+    const relationCount = graph.edges.length
+    const checks = readiness.checks.map<ArchitectureReadinessCheck>((check) => check.id === 'relation-graph' ? {
+        ...check,
+        status: relationCount > 0 ? 'ready' : 'warning',
+        detail: relationCount > 0
+            ? `${relationCount} relations derived from model references.`
+            : 'No relations were derived from the generated design.',
+    } : check)
+    const status = checks.some((check) => check.status === 'blocked') ? 'blocked'
+        : checks.some((check) => check.status === 'warning') ? 'warning' : 'ready'
+    agent.readiness = { ...readiness, status, resourceCount: graph.nodes.length, relationCount, checks }
 }
 
 const MINIMUM_CONTAINER_WIDTH = 140
@@ -617,6 +645,43 @@ export class OcdDocument {
             }
         }
     }
+    detachCoords(drop: OcdViewCoords, pageId: string): CoordsDetachResult {
+        const unsupported: CoordsDetachResult = {
+            status: 'unsupported',
+            message: 'Detach unavailable for this container. Your resource is still in place.',
+        }
+        try {
+            const page = this.getPage(pageId)
+            if (!page) return unsupported
+            const current = this.getCoords(drop.id)
+            if (!current?.pgid || !this.getAllPageCoords(page).includes(current)) return unsupported
+            const container = this.getCoords(current.pgid)
+            if (!container?.coords?.includes(current) || (current.pocid && current.pocid !== container.ocid)) return unsupported
+            const parent = this.getResource(container.ocid)
+            if (!parent) return unsupported
+            const document = OcdDocument.clone(this)
+            const resource = document.getResource(current.ocid)
+            if (!resource) return unsupported
+
+            if (parent.provider !== 'general') {
+                if (resource.provider !== 'oci' || parent.provider !== 'oci') return unsupported
+
+                // An OCI resource may be visually grouped under a different container from its model parent.
+                if (this.getResourceParentId(resource.id) === parent.id) {
+                    const result = detachResourceParent(resource, parent)
+                    if (result.status === 'unsupported') return unsupported
+                    Object.assign(resource, result.resource)
+                }
+            }
+
+            document.updateCoords({ ...drop, pgid: '', pocid: '' }, pageId)
+            refreshArchitectureAgentRelations(document.design)
+            return { status: 'detached', document }
+        } catch {
+            return unsupported
+        }
+    }
+
     updateCoords(coords: OcdViewCoords, viewId: string) {
         // console.debug('OcdDocument: Update Coords', coords)
         // console.debug('OcdDocument: Update Coords', this.dragResource)

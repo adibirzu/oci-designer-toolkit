@@ -104,6 +104,7 @@ export const OcdCanvas = ({ dragData, setDragData, ocdConsoleConfig, ocdDocument
     const [dragResource, setDragResource] = useState(OcdDocument.newDragResource(false))
     const [contextMenu, setContextMenu] = useState<OcdContextMenu>({show: false, x: 0, y: 0})
     const [dragging, setDragging] = useState(false)
+    const [dragMessage, setDragMessage] = useState('')
     const [coordinates, setCoordinates] = useState<Point>({ x: 0, y: 0 });
     const [ghostTranslate, setGhostTranslate] = useState<Point>({ x: 0, y: 0 });
     const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
@@ -367,6 +368,24 @@ export const OcdCanvas = ({ dragData, setDragData, ocdConsoleConfig, ocdDocument
             // setTransformMatrix(newMatrix)
         }
     }
+    const applyResourceDrop = useCallback((document: OcdDocument, resource: OcdViewCoords, coords: OcdViewCoords, pageId: string, parentId?: string) => {
+        if (resource.pgid && !coords.pgid) {
+            const result = document.detachCoords(coords, pageId)
+            if (result.status === 'unsupported') {
+                setDragMessage(result.message)
+                return false
+            }
+            setOcdDocument(result.document)
+        } else {
+            const next = OcdDocument.clone(document)
+            if (parentId) next.setResourceParent(resource.ocid, parentId)
+            next.updateCoords(coords, pageId)
+            setOcdDocument(next)
+        }
+        setDragMessage('')
+        return true
+    }, [setOcdDocument])
+
     const onSVGDragEnd = (e: React.MouseEvent<SVGElement>) => {
         e.stopPropagation()
         if (portConnect.active) {
@@ -412,10 +431,7 @@ export const OcdCanvas = ({ dragData, setDragData, ocdConsoleConfig, ocdDocument
                 }
                 return
             }
-            // Test if container dropped on self
-            if (ocdDocument.dragResource.parent && ocdDocument.dragResource.resource.id === ocdDocument.dragResource.parent.id) {
-                delete ocdDocument.dragResource.parent
-            }
+            const dropTarget = ocdDocument.dragResource.parent
             const page: OcdViewPage = ocdDocument.getActivePage()
             const coords: OcdViewCoords = ocdDocument.newCoords()
             const resource = ocdDocument.dragResource.resource
@@ -424,21 +440,22 @@ export const OcdCanvas = ({ dragData, setDragData, ocdConsoleConfig, ocdDocument
             coords.y = resource.y + coordinates.y
             coords.w = resource.w
             coords.h = resource.h
-            if (ocdDocument.dragResource.parent) {
-                coords.pgid = ocdDocument.dragResource.parent.id
-                coords.pocid = ocdDocument.dragResource.parent.ocid    
-                ocdDocument.setResourceParent(ocdDocument.dragResource.modelId, coords.pocid)
+            const parent = dropTarget?.id === resource.id ? undefined : dropTarget
+            if (parent) {
+                coords.pgid = parent.id
+                coords.pocid = parent.ocid
             } else if (contextMenu.show) {
                 coords.pgid = resource.pgid
                 coords.pocid = resource.pocid
             }
             setCoordinates({ x: 0, y: 0 })
             setGhostTranslate({ x: 0, y: 0 })
-            ocdDocument.updateCoords(coords, page.id)
             ocdDocument.dragResource = OcdDocument.newDragResource()
-            // Redraw
-            setOcdDocument(OcdDocument.clone(ocdDocument))
-            if (!activeFile.modified && hasMoved) setActiveFile({name: activeFile.name, modified: true})
+            const detaching = resource.pgid && !coords.pgid
+            if (detaching && (!hasMoved || e.type === 'mouseleave' || ocdConsoleConfig.config.connectMode)) return
+            if (applyResourceDrop(ocdDocument, resource, coords, page.id, parent?.ocid) && !activeFile.modified && hasMoved) {
+                setActiveFile({name: activeFile.name, modified: true})
+            }
         } else if (panning) {
             setPanning(false)
             setCoordinates({ x: 0, y: 0 })
@@ -551,7 +568,6 @@ export const OcdCanvas = ({ dragData, setDragData, ocdConsoleConfig, ocdDocument
             if (currentDragResource.parent) {
                 coords.pgid = currentDragResource.parent.id
                 coords.pocid = currentDragResource.parent.ocid
-                currentDocument.setResourceParent(currentDragResource.modelId, coords.pocid)
             } else if (dragState.contextMenuShow) {
                 coords.pgid = resource.pgid
                 coords.pocid = resource.pocid
@@ -566,13 +582,14 @@ export const OcdCanvas = ({ dragData, setDragData, ocdConsoleConfig, ocdDocument
             }
             setCoordinates({ x: 0, y: 0 })
             setGhostTranslate({ x: 0, y: 0 })
-            currentDocument.updateCoords(coords, page.id)
             setDragResource(nextDragResource)
-            // Redraw
-            setOcdDocument(OcdDocument.clone(currentDocument))
-            if (!dragState.activeFile.modified) setActiveFile({name: dragState.activeFile.name, modified: true})
+            const hasMoved = dragState.coordinates.x !== 0 || dragState.coordinates.y !== 0
+            if (!hasMoved && resource.pgid && !coords.pgid) return
+            if (applyResourceDrop(currentDocument, resource, coords, page.id, currentDragResource.parent?.ocid) && !dragState.activeFile.modified) {
+                setActiveFile({name: dragState.activeFile.name, modified: true})
+            }
         }
-    }, [setActiveFile, setOcdDocument])
+    }, [applyResourceDrop, setActiveFile])
     const svgDragDropEvents: OcdMouseEvents = useMemo(() => ({
         'onSVGDragStart': svgDragStart,
         'onSVGDrag': svgDrag,
@@ -622,6 +639,7 @@ export const OcdCanvas = ({ dragData, setDragData, ocdConsoleConfig, ocdDocument
             onDragLeave={(e) => onDragLeave()}
             onDragOver={(e) => onDragOver(e)}
             >
+            {dragMessage && <div role='status'>{dragMessage}</div>}
             {relationGraph.edges.length > 0 && (
                 <div className='ocd-canvas-relation-toolbar' aria-label='Architecture relations'>
                     <label>

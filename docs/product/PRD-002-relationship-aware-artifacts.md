@@ -70,3 +70,23 @@ and relation/readiness tests. Supported resources detach correctly, unsupported 
 remain explicit, and generated relation/readiness output stays consistent. On failure,
 retain the pre-drag design and surface a non-destructive message; rollback is removal
 of the dispatch integration while keeping the policy tests.
+
+### Canvas drag-out behavior
+
+| OCI model parent | Detached references |
+| --- | --- |
+| VCN | `vcnId` on subnets, DHCP options, internet gateways, local peering gateways, NAT gateways, network security groups, route tables, security lists, and service gateways |
+| Subnet | `subnetId` on Autonomous Databases, DB systems, and network load balancers. Bastions use `targetSubnetId`. Instances use `createVnicDetails.subnetId`. Load balancers use `subnetIds[0]` and keep later entries as associations. |
+| DRG, Data Science project, and vault | `drgId` on DRG attachments, `projectId` on notebook sessions, and `vaultId` on keys and secrets |
+| Load balancer, backend set, network security group, and instance | `loadBalancerId` on listeners and backend sets, `backendSetId` on backends, `networkSecurityGroupId` on security rules, and `instanceId` on volume attachments |
+
+The table follows the OCI models' `getParentId` and `setParentId`
+contracts. Dragging a resource onto empty canvas clears its supported model
+parent and retains compartment membership. The canvas updates coordinates and
+model references together, then derives relations and readiness from that design.
+
+Compartment membership, provider relationships outside OCI, and model parent
+links absent from the table are unsupported. The canvas retains the source
+design and displays a message when it cannot detach a resource. General
+frames and OCI visual groups with a separate model parent allow layout-only
+drag-out. Their model references stay intact.
