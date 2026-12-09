@@ -1,3 +1,4 @@
+import { verifyWasmFile } from '../../../../scripts/verify-wasm-asset.mjs'
 import { copyFileSync, cpSync, mkdirSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,11 +21,13 @@ const copyCss = () => {
     }
 }
 
-const copyJsonnetWasm = () => {
+const copyJsonnetWasm = async () => {
     const source = path.join(reactRoot, 'src', 'landingzone', 'wasm', 'libjsonnet.wasm')
     const target = path.join(desktopRoot, 'public', 'libjsonnet.wasm')
+    await verifyWasmFile(source)
     ensureDir(path.dirname(target))
     copyFileSync(source, target)
+    await verifyWasmFile(target)
     console.log(`${path.relative(desktopRoot, source)} -> ${path.relative(desktopRoot, target)}`)
 }
 
@@ -37,5 +40,5 @@ const copyLibrary = () => {
 }
 
 copyCss()
-copyJsonnetWasm()
+await copyJsonnetWasm()
 copyLibrary()

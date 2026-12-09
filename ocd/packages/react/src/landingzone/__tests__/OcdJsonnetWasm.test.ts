@@ -172,6 +172,35 @@ describe('probeJsonnetEngine', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
+    it.each(['<!doctype html>', '<html>fallback</html>', 'bad!'])('rejects invalid responses from every candidate: %s', async (body) => {
+        stubWorkingEngine()
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            headers: new Headers({ 'content-type': 'text/html' }),
+            arrayBuffer: async () => new TextEncoder().encode(body).buffer,
+        })
+        vi.stubGlobal('fetch', fetchMock)
+        const { probeJsonnetEngine } = await loadModule()
+
+        const probe = await probeJsonnetEngine()
+        expect(probe.available).toBe(false)
+        expect(probe.error).toContain('response was not a WASM binary')
+        expect(fetchMock.mock.calls.length).toBeGreaterThan(1)
+    })
+
+    it('loads the worker-relative candidate after earlier candidates fail', async () => {
+        stubWorkingEngine()
+        vi.stubGlobal('self', { location: { href: 'https://example.test/assets/worker.js' } })
+        const fetchMock = vi.fn().mockImplementation(async (url: string) => url === 'https://example.test/libjsonnet.wasm'
+            ? { ok: true, url, headers: new Headers({ 'content-type': 'application/wasm' }), arrayBuffer: async () => new Uint8Array([0, 0x61, 0x73, 0x6d]).buffer }
+            : { ok: false, status: 404 })
+        vi.stubGlobal('fetch', fetchMock)
+        const { probeJsonnetEngine } = await loadModule()
+
+        expect(await probeJsonnetEngine()).toEqual({ available: true })
+        expect(fetchMock.mock.calls.map(call => call[0])).toContain('https://example.test/libjsonnet.wasm')
+    })
+
     it('retries after a failed probe instead of caching the failure', async () => {
         const { probeJsonnetEngine } = await loadModule()
 
