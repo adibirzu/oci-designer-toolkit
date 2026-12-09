@@ -1,0 +1,123 @@
+{
+  "metadata": {
+    "ocdVersion": "0.1.0",
+    "ocdSchemaVersion": "0.1.0",
+    "ocdModelId": "ocd-model-9a8d34d4-4e93-43d0-b008-e84e3e9c4b63",
+    "platform": "oci",
+    "title": "Untitled - Oracle Designer Toolkit - OCTO",
+    "documentation": "",
+    "created": "2026-12-9 21:53:50",
+    "updated": "",
+    "separateIdentity": true
+  },
+  "model": {
+    "oci": {
+      "tags": {
+        "freeformTags": {},
+        "definedTags": {}
+      },
+      "vars": [],
+      "resources": {
+        "compartment": [
+          {
+            "provider": "oci",
+            "locked": false,
+            "editLocked": false,
+            "terraformResourceName": "OkitCompartment1796846030311",
+            "okitReference": "okit-da098efd-db1f-46d5-bcd8-bd7ae700812d",
+            "resourceType": "Compartment",
+            "resourceTypeName": "Compartment",
+            "id": "okit.compartment.f2e6b7de-3258-45b3-a3b4-f73241eab9d3",
+            "region": "",
+            "compartmentId": "",
+            "displayName": "Compartment b21f",
+            "documentation": "",
+            "description": "Resource Description",
+            "enableDelete": false
+          }
+        ],
+        "vcn": [
+          {
+            "provider": "oci",
+            "locked": false,
+            "editLocked": false,
+            "terraformResourceName": "test_vcn",
+            "okitReference": "okit-25361acf-dd8e-47a0-a721-d309815d1193",
+            "resourceType": "Vcn",
+            "resourceTypeName": "Vcn",
+            "id": "okit.vcn.a5bf873f-f521-4c36-acda-c75ebd829ae6",
+            "region": "",
+            "compartmentId": "<COMPARTMENT>",
+            "displayName": "Synthetic VCN",
+            "documentation": "",
+            "cidrBlocks": [
+              "<VCN_CIDR>"
+            ],
+            "isIpv6enabled": false
+          }
+        ],
+        "subnet": [
+          {
+            "provider": "oci",
+            "locked": false,
+            "editLocked": false,
+            "terraformResourceName": "test_subnet",
+            "okitReference": "okit-b629347d-f91b-4ee6-b7ef-f1c2cf4fe4de",
+            "resourceType": "Subnet",
+            "resourceTypeName": "Subnet",
+            "id": "okit.subnet.5e568ef1-2432-494c-b359-ed19db4ce71e",
+            "region": "",
+            "compartmentId": "<COMPARTMENT>",
+            "displayName": "Synthetic Subnet",
+            "documentation": "",
+            "cidrBlock": "<SUBNET_CIDR>",
+            "vcnId": "okit.vcn.a5bf873f-f521-4c36-acda-c75ebd829ae6"
+          }
+        ]
+      }
+    },
+    "azure": {
+      "vars": [],
+      "resources": {}
+    },
+    "google": {
+      "vars": [],
+      "resources": {}
+    },
+    "general": {
+      "vars": [],
+      "resources": {}
+    }
+  },
+  "view": {
+    "id": "view-5c530899-badd-463f-bc63-b354b084f7a0",
+    "pages": [
+      {
+        "id": "page-ba34a28d-2205-4b69-9da4-97e000e3caa6",
+        "title": "Open Cloud Design",
+        "documentation": "",
+        "layers": [
+          {
+            "id": "okit.compartment.ebb4777d-f3e3-40f4-b67b-cc6e059e0eb0",
+            "class": "oci-compartment",
+            "visible": true,
+            "selected": true
+          }
+        ],
+        "coords": [],
+        "connectors": [],
+        "selected": true,
+        "grid": false,
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "userDefined": {}
+}

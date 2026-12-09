@@ -27,6 +27,13 @@ import { OcdLogger } from '@ocd/core'
 // only, since this is a public fork whose console output may surface in bug reports.
 const logger = OcdLogger.scope('Menu')
 
+const reportMenuFileError = (source: string, reason: unknown): void => {
+    if ((reason as { name?: string } | null)?.name === 'AbortError') return
+    const detail = reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : 'Unexpected error'
+    logger.warn(`${source} failed`, detail)
+    if (typeof alert === 'function') alert(`${source} failed: ${detail}`)
+}
+
 // const ociSvgThemeCss = svgCssData['oci-theme.css']
 // const azureSvgThemeCss = svgCssData['azure-theme.css']
 // const generalSvgThemeCss = svgCssData['general-theme.css']
@@ -137,7 +144,7 @@ export const menuItems: MenuItem[] = [
                             setActiveFile({name: results.filename, modified: false})
                             updateRecentFiles(results.filename, ocdConsoleConfig, setOcdConsoleConfig)
                         }
-                    }).catch((resp) => {logger.warn('Save Design Failed with', resp)})
+                    }).catch((resp) => {reportMenuFileError('Save design', resp)})
                 }
             },
             {
@@ -149,7 +156,7 @@ export const menuItems: MenuItem[] = [
                             setActiveFile({name: results.filename, modified: false})
                             updateRecentFiles(results.filename, ocdConsoleConfig, setOcdConsoleConfig)
                         }
-                    }).catch((resp) => {logger.warn('Load Design Failed with', resp)})
+                    }).catch((resp) => {reportMenuFileError('Save design as', resp)})
                 }
             },
             {
@@ -304,7 +311,7 @@ export const menuItems: MenuItem[] = [
                                 } else {
                                     logger.debug('Design Exported to OpenTofu Cancelled')
                                 }
-                            }).catch((resp) => {logger.warn('Save Design Failed with', resp)})
+                            }).catch((resp) => {reportMenuFileError('Terraform export', resp)})
                         }
                     },
                     {
@@ -678,7 +685,7 @@ export const loadDesign = (filename: string, setOcdDocument: Function, ocdConsol
             ocdConsoleConfig.config.displayPage = 'designer'
             setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
         }
-    }).catch((resp) => {logger.warn('Load Design Failed with', resp)})
+    }).catch((resp) => {reportMenuFileError('Design load', resp)})
 }
 
 export const importFromTerraform = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, setActiveFile: Function): Promise<any> => {
@@ -704,7 +711,7 @@ export const importFromTerraform = (setOcdDocument: Function, ocdConsoleConfig: 
             ocdConsoleConfig.config.displayPage = 'designer'
             setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
         }
-    }).catch((resp) => {logger.warn('Load Design Failed with', resp)})
+    }).catch((resp) => {reportMenuFileError('Terraform import', resp)})
 }
 
 /**
