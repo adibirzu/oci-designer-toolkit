@@ -51,3 +51,14 @@ test('HTTP gate requires successful WASM MIME and binary body', async () => {
         assert.notEqual((await run('--url', url)).code, 0)
     } finally { await new Promise(resolve => server.close(resolve)) }
 })
+
+test('file gate rejects a binary truncated to the WASM magic bytes', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'wasm-gate-'))
+    try {
+        const file = path.join(dir, 'libjsonnet.wasm')
+        await writeFile(file, Buffer.from([0, 0x61, 0x73, 0x6d]))
+        assert.notEqual((await run('--file', file)).code, 0)
+    } finally {
+        await rm(dir, { recursive: true, force: true })
+    }
+})

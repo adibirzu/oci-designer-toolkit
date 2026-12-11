@@ -114,3 +114,21 @@ test('OCI generation shares one index and each consumer resolves its own resourc
         }
     }
 })
+
+test('regenerating one consumer does not rewrite sibling consumers through the shared link', async (t) => {
+    const { writeSharedResourceIndex } = await import('../lib/esm/resource-index.js')
+    const root = mkdtempSync(join(tmpdir(), 'resource-index-isolation-'))
+    t.after(() => rmSync(root, { recursive: true, force: true }))
+    const canonical = join(root, 'canonical', 'resource-index.ts')
+    const generator = (content) => ({ sharedResourceIndexContent: () => content, sharedResourceIndexReExport: () => '' })
+    const [terraform, markdown] = ['terraform', 'markdown'].map(name => join(root, name))
+    for (const destination of [terraform, markdown]) {
+        mkdirSync(destination)
+        writeSharedResourceIndex(generator('export * from "./OciVcn.js"\n'), destination, canonical)
+    }
+    writeSharedResourceIndex(generator('export * from "./OciVcn.js"\nexport * from "./OciNew.js"\n'), terraform, canonical)
+    const alias = (destination) => join(destination, 'resources', 'generated', 'resource-index.ts')
+    assert.match(readFileSync(alias(terraform), 'utf8'), /OciNew/)
+    assert.doesNotMatch(readFileSync(alias(markdown), 'utf8'), /OciNew/)
+    assert.equal(statSync(alias(terraform)).ino, statSync(canonical).ino)
+})

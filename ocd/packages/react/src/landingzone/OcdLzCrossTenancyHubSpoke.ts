@@ -11,8 +11,8 @@
 **   Hub tenancy (local)                 Peer tenancy (remote)
 **     hub DRG  ───────── RPC  <=peer=>  RPC ───────── peer DRG
 **       │                                               │
-**     hub VCN (192.0.2.1/16)                  peer VCN (10.1.0.0/16)
-**       └ transit subnet 192.0.2.1/24          └ transit subnet 10.1.0.0/24
+**     hub VCN (10.0.0.0/16)                    peer VCN (10.1.0.0/16)
+**       └ transit subnet 10.0.0.0/24           └ transit subnet 10.1.0.0/24
 **       (DRG attachment)                      (DRG attachment)
 **
 ** Best-practice notes encoded here:
@@ -68,8 +68,8 @@ const ROLE_SPECS: readonly RoleSpec[] = [
 ]
 
 /** Non-overlapping reference CIDRs (peered VCNs may not overlap). */
-const HUB_VCN_CIDR = '192.0.2.1/16'
-const HUB_SUBNET_CIDR = '192.0.2.1/24'
+const HUB_VCN_CIDR = '10.0.0.0/16'
+const HUB_SUBNET_CIDR = '10.0.0.0/24'
 const PEER_VCN_CIDR = '10.1.0.0/16'
 const PEER_SUBNET_CIDR = '10.1.0.0/24'
 

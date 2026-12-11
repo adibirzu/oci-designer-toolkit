@@ -5,6 +5,10 @@ import OcdLandingZone from '../OcdLandingZone'
 import { UPSTREAM_LZ_STUDIO_URL } from '../../landingzone/OcdLzSources'
 
 vi.mock('../../components/Menu', () => ({ importFromLandingZoneFiles: vi.fn() }))
+vi.mock('../OcdConsole', async () => {
+    const { createContext } = await import('react')
+    return { ActiveFileContext: createContext({ activeFile: { name: '', modified: false }, setActiveFile: () => {} }) }
+})
 vi.mock('../../landingzone/OcdLzWizardContext', () => ({ WizardProvider: ({ children }: { children: React.ReactNode }) => children, consumeWizardSeed: () => undefined, useWizard: () => ({ data: {}, reset: vi.fn(), setField: vi.fn() }) }))
 
 describe('Landing Zone Studio', () => {
@@ -22,5 +26,13 @@ describe('Landing Zone Studio', () => {
         expect(html).toContain('aria-pressed="false"')
         expect(html).toContain('Offline / Local Legacy Wizard')
         expect(html).toContain('Import LZ JSON to Designer')
+    })
+
+    it('sandboxes the cross-origin frame so it cannot navigate the Designer tab', () => {
+        const html = renderToStaticMarkup(<OcdLandingZone {...({} as any)} />)
+        const sandbox = /sandbox="([^"]*)"/.exec(html)?.[1]
+        expect(sandbox).toBeDefined()
+        expect(sandbox!.split(' ')).toEqual(expect.arrayContaining(['allow-scripts', 'allow-same-origin', 'allow-downloads']))
+        expect(sandbox).not.toMatch(/allow-top-navigation/)
     })
 })

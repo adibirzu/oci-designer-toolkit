@@ -13,7 +13,12 @@ export function writeSharedResourceIndex(generator: OcdCodeGenerator, destinatio
     const content = generator.sharedResourceIndexContent()
     fs.mkdirSync(path.dirname(canonical), { recursive: true })
     if (!fs.existsSync(canonical) || fs.readFileSync(canonical, 'utf8') !== content) {
-        fs.writeFileSync(canonical, content)
+        // Replace via rename (new inode) instead of writing in place: sibling consumers
+        // hard-linked to the old body keep it until their own generator re-links, so a
+        // single-generator run cannot export classes those packages have not generated.
+        const temp = `${canonical}.${process.pid}.tmp`
+        fs.writeFileSync(temp, content)
+        fs.renameSync(temp, canonical)
     }
 
     if (canonical !== alias) {

@@ -86,18 +86,25 @@ const OcdConsoleSubMenu = ({ submenus, dropdown, depth, ocdDocument, setOcdDocum
     )
 }
 
+const INTAKE_SOURCE_BY_LABEL: Record<string, IntakeSource> = { 'Terraform': 'terraform', 'OKIT Json': 'design', 'OCI Landing Zone (LZNG)': 'lz', 'draw.io Diagram': 'drawio' }
+
+/**
+ * Route File > Import entries through the guided intake dialog. File > Open is
+ * deliberately left on the native handler: it keeps the absolute save path,
+ * Open Recent bookkeeping and the discard prompt that a browser File lacks.
+ */
+export const routeImportsToIntake = (items: MenuItem[], openIntake: (source: IntakeSource) => void): MenuItem[] => items.map(item => {
+    if (item.label !== 'File' || !Array.isArray(item.submenu)) return item
+    return { ...item, submenu: item.submenu.map(child => {
+        if (child.label !== 'Import' || !Array.isArray(child.submenu)) return child
+        return { ...child, submenu: child.submenu.map(entry => INTAKE_SOURCE_BY_LABEL[entry.label] ? { ...entry, label: entry.label === 'OKIT Json' ? 'Design (.okit / OKIT JSON)' : entry.label, click: () => openIntake(INTAKE_SOURCE_BY_LABEL[entry.label]) } : entry) }
+    }) }
+})
+
 const OcdConsoleMenu = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: ConsoleMenuProps): JSX.Element => {
     const { setActiveFile } = useContext(ActiveFileContext)
     const [intakeSource, setIntakeSource] = useState<IntakeSource | null>(null)
-    const sourceByLabel: Record<string, IntakeSource> = { 'Terraform': 'terraform', 'OKIT Json': 'design', 'OCI Landing Zone (LZNG)': 'lz', 'draw.io Diagram': 'drawio' }
-    const routedItems = menuItems.map(item => {
-        if (item.label !== 'File' || !Array.isArray(item.submenu)) return item
-        return { ...item, submenu: item.submenu.map(child => {
-            if (child.label === 'Open') return { ...child, click: () => setIntakeSource('design') }
-            if (child.label !== 'Import' || !Array.isArray(child.submenu)) return child
-            return { ...child, submenu: child.submenu.map(entry => sourceByLabel[entry.label] ? { ...entry, label: entry.label === 'OKIT Json' ? 'Design (.okit / OKIT JSON)' : entry.label, click: () => setIntakeSource(sourceByLabel[entry.label]) } : entry) }
-        }) }
-    })
+    const routedItems = routeImportsToIntake(menuItems, setIntakeSource)
     return (
         <>
         {intakeSource && <GuidedIntakeDialog initialSource={intakeSource} onClose={() => setIntakeSource(null)} setOcdDocument={setOcdDocument} ocdConsoleConfig={ocdConsoleConfig} setOcdConsoleConfig={setOcdConsoleConfig} setActiveFile={setActiveFile} />}

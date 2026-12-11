@@ -63,4 +63,31 @@ describe('OcdArchitectureTemplates', () => {
             expect(design.userDefined?.lzIamBlueprintEnabled).toBe(true)
         })
     })
+
+    it('places every subnet inside its VCN CIDR range', () => {
+        const toInt = (ip: string) => ip.split('.').reduce((n, o) => n * 256 + Number(o), 0)
+        const range = (cidr: string) => {
+            const [ip, bits] = cidr.split('/')
+            const size = 2 ** (32 - Number(bits))
+            const start = Math.floor(toInt(ip) / size) * size
+            return { start, end: start + size - 1, aligned: toInt(ip) === start }
+        }
+        for (const template of ocdArchitectureTemplates) {
+            const design = template.build()
+            const vcns = ociList(design, 'vcn')
+            for (const subnet of ociList(design, 'subnet')) {
+                const vcn = vcns.find((v) => v.id === subnet.vcnId)
+                if (!vcn || !subnet.cidrBlock) continue
+                const s = range(String(subnet.cidrBlock))
+                const ok = (vcn.cidrBlocks as string[]).some((c) => { const v = range(c); return v.aligned && s.start >= v.start && s.end <= v.end })
+                expect(ok, `${template.id}: ${subnet.displayName} ${subnet.cidrBlock} not in ${vcn.cidrBlocks}`).toBe(true)
+            }
+            const subnets = ociList(design, 'subnet').filter((s) => s.cidrBlock)
+            subnets.forEach((a, i) => subnets.slice(i + 1).forEach((b) => {
+                if (a.vcnId !== b.vcnId) return
+                const x = range(String(a.cidrBlock)), y = range(String(b.cidrBlock))
+                expect(x.end < y.start || y.end < x.start, `${template.id}: ${a.displayName} ${a.cidrBlock} overlaps ${b.displayName} ${b.cidrBlock}`).toBe(true)
+            }))
+        }
+    })
 })

@@ -64,7 +64,7 @@ describe('OcdLzCrossTenancyHubSpoke', () => {
         const result = applyCrossTenancyHubSpokeOverlay(makeDesign(true))
         const hubVcn = findCrossTenancyResource(result, 'hub_vcn')
         const peerVcn = findCrossTenancyResource(result, 'peer_vcn')
-        expect(hubVcn?.cidrBlocks).toEqual(['192.0.2.1/16'])
+        expect(hubVcn?.cidrBlocks).toEqual(['10.0.0.0/16'])
         expect(peerVcn?.cidrBlocks).toEqual(['10.1.0.0/16'])
     })
 

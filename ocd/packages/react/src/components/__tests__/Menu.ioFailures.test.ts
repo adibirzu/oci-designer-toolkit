@@ -2,6 +2,7 @@
 ** Copyright (c) 2021, Andrew Hopkinson.
 ** Licensed under the GNU GENERAL PUBLIC LICENSE v 3.0 as shown at https://www.gnu.org/licenses/.
 */
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OcdConsoleConfig } from '../OcdConsoleConfiguration'
 import { loadDesign, importFromTerraform, importFromLandingZoneFiles } from '../Menu'
@@ -66,6 +67,34 @@ describe('Landing Zone file failures', () => {
         expect(setDocument).not.toHaveBeenCalled()
         expect(setConfig).not.toHaveBeenCalled()
         expect(alert).toHaveBeenCalledWith(expect.stringMatching(/invalid json in network\.json/i))
+    })
+})
+
+describe('Landing Zone import file safety', () => {
+    const network = readFileSync(new URL('./fixtures/network.json', import.meta.url), 'utf8')
+    const stubPicker = () => {
+        const picker = vi.fn().mockResolvedValue([{ getFile: async () => ({ name: 'network.json', text: async () => network }) }])
+        vi.stubGlobal('window', { showOpenFilePicker: picker })
+        return picker
+    }
+
+    it('detaches the imported design from the previous filename so Save cannot overwrite it', async () => {
+        stubPicker()
+        const setDocument = vi.fn(), setConfig = vi.fn(), setActiveFile = vi.fn()
+        await importFromLandingZoneFiles(setDocument, new OcdConsoleConfig(), setConfig, { activeFile: { name: '/designs/original.okit', modified: false }, setActiveFile })
+        expect(setDocument).toHaveBeenCalledOnce()
+        expect(setActiveFile).toHaveBeenCalledWith({ name: '', modified: true })
+    })
+
+    it('asks before discarding unsaved changes and keeps the design when declined', async () => {
+        const picker = stubPicker()
+        const confirm = vi.spyOn(OcdDesignFacade, 'discardConfirmation').mockResolvedValue(false)
+        const setDocument = vi.fn(), setActiveFile = vi.fn()
+        await importFromLandingZoneFiles(setDocument, new OcdConsoleConfig(), vi.fn(), { activeFile: { name: '/designs/original.okit', modified: true }, setActiveFile })
+        expect(confirm).toHaveBeenCalledOnce()
+        expect(picker).not.toHaveBeenCalled()
+        expect(setDocument).not.toHaveBeenCalled()
+        expect(setActiveFile).not.toHaveBeenCalled()
     })
 })
 

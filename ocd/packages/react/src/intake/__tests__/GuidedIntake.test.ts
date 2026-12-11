@@ -42,6 +42,12 @@ describe('guided intake', () => {
         expect(setDocument).toHaveBeenCalledOnce()
     })
 
+    it('accepts // and /* */ Terraform comments the importer supports', () => {
+        const content = `// network\n/* block */\n${fixture('network.tf')}`
+        const preview = prepareIntake('terraform', [{ name: 'network.tf', content }])
+        expect(preview.resourceCount).toBeGreaterThan(0)
+    })
+
     it('creates imported layers only for the imported compartments', () => {
         const preview = prepareIntake('terraform', [{ name: 'network.tf', content: fixture('network.tf') }])
         const doc = createIntakeDocument(preview, 'dynamic-columns')

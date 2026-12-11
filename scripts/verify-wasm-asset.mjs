@@ -7,6 +7,9 @@ export function verifyWasmBytes(bytes, source) {
     if (bytes.length < magic.length || !bytes.subarray(0, magic.length).equals(magic)) {
         throw new Error(`${source}: invalid WASM magic (missing binary or HTML fallback)`)
     }
+    if (!WebAssembly.validate(bytes)) {
+        throw new Error(`${source}: WASM module failed validation (truncated or corrupt binary)`)
+    }
 }
 
 export async function verifyWasmFile(file) {

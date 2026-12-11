@@ -105,4 +105,16 @@ describe('canvas drag-out', () => {
         expect(document.detachCoords(drop, document.getActivePage().id)).toMatchObject({ status: 'unsupported' })
         expect(document.design).toEqual(before)
     })
+
+    it('visually detaches a non-OCI resource from a non-OCI container', () => {
+        const { document, network, child, drop } = nestedDocument()
+        ;(network as any).provider = 'aws'
+        ;(child as any).provider = 'aws'
+        const result = document.detachCoords(drop, document.getActivePage().id)
+
+        expect(result.status).toBe('detached')
+        if (result.status !== 'detached') return
+        expect(result.document.getActivePage().coords).toHaveLength(2)
+        expect(result.document.getResource(child.id)?.vcnId).toBe(network.id)
+    })
 })

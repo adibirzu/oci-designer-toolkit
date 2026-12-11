@@ -32,9 +32,11 @@ function assertTerraformDelimiters(text: string): void {
     let quoted = false
     let escaped = false
     let lineComment = false
+    let blockComment = false
     for (let i = 0; i < text.length; i++) {
         const ch = text[i], next = text[i + 1]
         if (lineComment) { if (ch === '\n') lineComment = false; continue }
+        if (blockComment) { if (ch === '*' && next === '/') { blockComment = false; i++ } continue }
         if (quoted) {
             if (escaped) escaped = false
             else if (ch === '\\') escaped = true
@@ -45,7 +47,8 @@ function assertTerraformDelimiters(text: string): void {
             continue
         }
         if (ch === '#') { lineComment = true; continue }
-        if (ch === '/' && (next === '/' || next === '*')) throw new Error('Use # comments with this Terraform importer.')
+        if (ch === '/' && next === '/') { lineComment = true; i++; continue }
+        if (ch === '/' && next === '*') { blockComment = true; i++; continue }
         if (ch === '<' && next === '<') throw new Error('Terraform heredoc is not supported by this importer.')
         if (ch === '"') { quoted = true; continue }
         if (ch === '{' || ch === '[' || ch === '(') stack.push(ch)
@@ -54,7 +57,7 @@ function assertTerraformDelimiters(text: string): void {
             if (stack.pop() !== expected) throw new Error('Unbalanced delimiters.')
         }
     }
-    if (quoted || stack.length) throw new Error('Incomplete input.')
+    if (quoted || blockComment || stack.length) throw new Error('Incomplete input.')
 }
 
 export function prepareIntake(source: IntakeSource, files: IntakeFile[]): IntakePreview {

@@ -753,10 +753,24 @@ const importFromTerraformAction = (context: Pick<OcdMenuContext, 'setOcdDocument
  * design is flagged lzOrigin=true (by buildOcdDesignFromLz), so further non-LZ
  * stencils dropped onto it route through the LZ placement resolver.
  */
-export const importFromLandingZoneFiles = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function) => importFromLandingZoneFilesAction({ setOcdDocument: setOcdDocument as OcdMenuContext['setOcdDocument'], ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'] })
+export const importFromLandingZoneFiles = (setOcdDocument: Function, ocdConsoleConfig: OcdConsoleConfig, setOcdConsoleConfig: Function, file?: Pick<OcdMenuContext, 'activeFile' | 'setActiveFile'>) => importFromLandingZoneFilesAction({ setOcdDocument: setOcdDocument as OcdMenuContext['setOcdDocument'], ocdConsoleConfig, setOcdConsoleConfig: setOcdConsoleConfig as OcdMenuContext['setOcdConsoleConfig'], ...file })
 
-const importFromLandingZoneFilesAction = (context: Pick<OcdMenuContext, 'setOcdDocument' | 'ocdConsoleConfig' | 'setOcdConsoleConfig'>): Promise<any> => {
-    const { setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig } = context
+type LzImportContext = Pick<OcdMenuContext, 'setOcdDocument' | 'ocdConsoleConfig' | 'setOcdConsoleConfig'> & Partial<Pick<OcdMenuContext, 'activeFile' | 'setActiveFile'>>
+
+/**
+ * Import replaces the active document, so it must (a) confirm before discarding
+ * unsaved edits and (b) detach the result from the previous filename; otherwise
+ * the next Save would silently overwrite the design that was open before.
+ */
+const importFromLandingZoneFilesAction = (context: LzImportContext): Promise<any> => {
+    if (!context.activeFile?.modified) return importLandingZoneFiles(context)
+    return OcdDesignFacade.discardConfirmation()
+        .then((discard) => discard ? importLandingZoneFiles(context) : undefined)
+        .catch((resp) => { logger.warn('Discard Failed with', resp) })
+}
+
+const importLandingZoneFiles = (context: LzImportContext): Promise<any> => {
+    const { setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile } = context
     const pickFiles = async (): Promise<{ name: string; content: string }[]> => {
         const options = {
             multiple: true,
@@ -786,6 +800,7 @@ const importFromLandingZoneFilesAction = (context: Pick<OcdMenuContext, 'setOcdD
         layerIds.forEach((id: string, i: number) => ocdDocument.addLayer(id, i === 0))
         ocdDocument.autoLayout(ocdDocument.getActivePage().id, true, ocdConsoleConfig.config.defaultAutoArrangeStyle)
         setOcdDocument(ocdDocument)
+        setActiveFile?.({ name: '', modified: true })
         ocdConsoleConfig.config.displayPage = 'designer'
         setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
     }).catch((reason: any) => {

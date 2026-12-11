@@ -17,6 +17,18 @@ export interface OcdResourceManagerRecentPlansDrawerProps {
 export const formatResourceManagerRecentPlanJobCount = (count: number): string =>
     `${count} local ${count === 1 ? 'job' : 'jobs'}`
 
+/**
+ * Designer PLANs are applied from the export dialog that built them. Discovery
+ * PLANs have no in-app apply path (apply authorization is out of scope), so the
+ * drawer must not promise one.
+ */
+export const resourceManagerDrawerReadyMessage = (origin: OcdResourceManagerRecentPlan['origin'] | undefined, freshness: string): string => {
+    if (freshness !== 'current') return 'Apply is unavailable until the plan is current.'
+    return origin === 'discovery'
+        ? 'Plan succeeded. Review only: Discovery PLANs are not applied from Designer; review and apply the job in OCI Resource Manager.'
+        : 'Plan succeeded. Open the Resource Manager export dialog to apply with explicit confirmation.'
+}
+
 export const useResourceManagerRecentPlanCount = (): number => {
     const [count, setCount] = useState(0)
     useEffect(() => {
@@ -104,7 +116,7 @@ export const OcdResourceManagerRecentPlansDrawer = ({
                     lifecycleState='LOADED'
                     messages={{
                         waiting: `Polling Resource Manager PLAN ${selectedPlan.jobId}...`,
-                        ready: freshness === 'current' ? 'Plan succeeded. Open the Resource Manager export dialog to apply with explicit confirmation.' : 'Apply is unavailable until the plan is current.',
+                        ready: resourceManagerDrawerReadyMessage(selectedPlan.origin, freshness),
                     }}
                     planReview={planReview}
                     planReviewError={planReviewError}

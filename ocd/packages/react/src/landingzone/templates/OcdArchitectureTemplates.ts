@@ -116,14 +116,14 @@ function buildHubSpoke(): OcdDesign {
     // Hub VCN
     const hubVcn = OciModelResources.OciVcn.newResource()
     hubVcn.displayName = 'Hub VCN'
-    hubVcn.cidrBlocks = ['192.0.2.1/16']
+    hubVcn.cidrBlocks = ['10.0.0.0/16']
     hubVcn.compartmentId = hubCmpt.id
     push(design, 'vcn', hubVcn)
 
     // Hub subnet (transit/inspection)
     const hubSubnet = OciModelResources.OciSubnet.newResource()
     hubSubnet.displayName = 'Hub Transit Subnet'
-    hubSubnet.cidrBlock = '10.0.1.0/24'
+    hubSubnet.cidrBlock = '10.0.254.0/24'
     hubSubnet.vcnId = hubVcn.id
     hubSubnet.compartmentId = hubCmpt.id
     push(design, 'subnet', hubSubnet)

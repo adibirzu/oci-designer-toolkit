@@ -663,9 +663,9 @@ export class OcdDocument {
             const resource = document.getResource(current.ocid)
             if (!resource) return unsupported
 
-            if (parent.provider !== 'general') {
-                if (resource.provider !== 'oci' || parent.provider !== 'oci') return unsupported
-
+            // Only OCI-to-OCI containment carries typed model-parent semantics; other
+            // providers (and general frames) detach visually, as they did before.
+            if (parent.provider === 'oci' && resource.provider === 'oci') {
                 // An OCI resource may be visually grouped under a different container from its model parent.
                 if (this.getResourceParentId(resource.id) === parent.id) {
                     const result = detachResourceParent(resource, parent)
