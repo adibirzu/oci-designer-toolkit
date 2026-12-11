@@ -1,7 +1,7 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import OcdLandingZone from '../OcdLandingZone'
+import OcdLandingZone, { wizardSeedAfterToggle } from '../OcdLandingZone'
 import { UPSTREAM_LZ_STUDIO_URL } from '../../landingzone/OcdLzSources'
 
 vi.mock('../../components/Menu', () => ({ importFromLandingZoneFiles: vi.fn() }))
@@ -34,5 +34,11 @@ describe('Landing Zone Studio', () => {
         expect(sandbox).toBeDefined()
         expect(sandbox!.split(' ')).toEqual(expect.arrayContaining(['allow-scripts', 'allow-same-origin', 'allow-downloads']))
         expect(sandbox).not.toMatch(/allow-top-navigation/)
+    })
+
+    it('applies an edit-in-wizard seed only on first open so later toggles keep the persisted draft', () => {
+        const seed = { title: 'saved' } as never
+        expect(wizardSeedAfterToggle(seed, true)).toBe(seed)
+        expect(wizardSeedAfterToggle(seed, false)).toBeNull()
     })
 })

@@ -24,6 +24,7 @@ import { OcdDesignFacade } from '../facade/OcdDesignFacade'
 import {
     clampDesignerCommandCenterPosition,
     designerReplaceNeedsConfirmation,
+    REPLACEMENT_ACTIVE_FILE,
     DesignerActionTone,
     DesignerCommandCenterActionId,
     DesignerCommandCenterPosition,
@@ -80,7 +81,9 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         setOcdDocument(clone)
     }
     const createConnectedLandingZone = () => {
-        const state = { pageCoordCounts: ocdDocument.design.view.pages.map((page) => page.coords.length), resourceCount, freshResourceCount: OcdDocument.new().getResources().length }
+        const design = ocdDocument.design
+        const hasNonCanvasWork = Boolean(design.metadata.documentation?.trim()) || design.view.pages.some((page) => Boolean(page.documentation?.trim())) || Object.values(design.model).some((model: any) => (model?.vars?.length ?? 0) > 0)
+        const state = { pageCoordCounts: design.view.pages.map((page) => page.coords.length), resourceCount, freshResourceCount: OcdDocument.new().getResources().length, hasNonCanvasWork }
         if (!designerReplaceNeedsConfirmation(state, activeFile)) return replaceWithConnectedLandingZone()
         OcdDesignFacade.discardConfirmation()
             .then((discard) => { if (discard) replaceWithConnectedLandingZone() })
@@ -96,7 +99,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         document.design = template.build()
         document.autoLayout(document.getActivePage().id, true, ocdConsoleConfig.config.defaultAutoArrangeStyle ?? 'dynamic-columns')
         setOcdDocument(document)
-        setActiveFile({ name: `${template.title}.okit`, modified: true })
+        setActiveFile({ ...REPLACEMENT_ACTIVE_FILE })
     }
     const showResourcePalette = () => {
         const consoleConfig = OcdConsoleConfig.clone(ocdConsoleConfig)

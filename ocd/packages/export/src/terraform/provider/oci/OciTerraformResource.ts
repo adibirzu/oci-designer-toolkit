@@ -13,6 +13,8 @@ export class OciTerraformResource extends OcdTerraformResource {
         Group: 'name',
         LoadBalancerBackendSet: 'name',
         LoadBalancerListener: 'name',
+        OkeCluster: 'name',
+        OkeNodePool: 'name',
         User: 'name'
     }
     isIgnoreCompartmentId: boolean

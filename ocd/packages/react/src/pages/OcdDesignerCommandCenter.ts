@@ -34,7 +34,12 @@ export interface DesignerReplaceState {
     pageCoordCounts: number[]
     resourceCount: number
     freshResourceCount: number
+    /** Documentation, variables or other design data edited outside the canvas. */
+    hasNonCanvasWork: boolean
 }
+
+/** A replacement design is new: Save must prompt, never reuse a guessed path. */
+export const REPLACEMENT_ACTIVE_FILE = Object.freeze({ name: '', modified: true })
 
 /**
  * Replacing the whole document must be confirmed when unsaved edits or canvas
@@ -42,7 +47,7 @@ export interface DesignerReplaceState {
  * A fresh design's default resources (its compartment) are not user work.
  */
 export const designerReplaceNeedsConfirmation = (state: DesignerReplaceState, activeFile: { modified: boolean }): boolean =>
-    activeFile.modified || state.pageCoordCounts.some((count) => count > 0) || state.resourceCount > state.freshResourceCount
+    activeFile.modified || state.hasNonCanvasWork || state.pageCoordCounts.some((count) => count > 0) || state.resourceCount > state.freshResourceCount
 
 export const getDesignerCommandCenterMode = (coordsCount: number): 'empty' | 'compact' => coordsCount === 0 ? 'empty' : 'compact'
 

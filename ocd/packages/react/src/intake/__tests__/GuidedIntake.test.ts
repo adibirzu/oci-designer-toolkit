@@ -56,6 +56,13 @@ describe('guided intake', () => {
         expect(prepareIntake('terraform', [{ name: 'network.tf', content }]).resourceCount).toBe(baseline)
     })
 
+    it('lays out a design file that has resources but no canvas coordinates', () => {
+        const design = prepareIntake('design', [{ name: 'design.okit', content: fixture('design.okit') }])
+        design.design.view.pages.forEach((page) => { page.coords = [] })
+        const document = createIntakeDocument(design, 'dynamic-columns')
+        expect(document.design.view.pages.some((page) => page.coords.length > 0)).toBe(true)
+    })
+
     it('never binds an intake result to a save path it cannot know', () => {
         // Browser File objects carry only a basename; saving to it could overwrite a different file.
         expect(intakeActiveFile('design')).toEqual({ name: '', modified: true })

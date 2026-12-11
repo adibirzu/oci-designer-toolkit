@@ -504,6 +504,15 @@ function WizardBody({ onExit, onOpenInDesigner }: WizardBodyProps): JSX.Element 
 }
 
 /**
+ * The edit-in-wizard seed must win only on the first open. Once the wizard has
+ * mounted, its persist effect owns the draft; re-applying the seed after a
+ * Studio round trip would overwrite the user's edits.
+ */
+export function wizardSeedAfterToggle<T>(seed: T | null, opening: boolean): T | null {
+    return opening ? seed : null
+}
+
+/**
  * Upstream Studio runs cross-origin: let it script, open popups and download
  * generated configs, but never navigate the top-level Designer tab.
  */
@@ -567,7 +576,7 @@ const OcdLandingZone = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdC
     // Consume any one-shot seed staged by "Edit Landing Zone in Wizard" exactly
     // once per page mount. When present it rehydrates the wizard from a saved
     // LZ-origin design's config; when absent the wizard opens as today (draft).
-    const seed = useMemo(() => consumeWizardSeed(), [])
+    const [seed, setSeed] = useState(() => consumeWizardSeed())
 
     return (
         <div className='ocd-lz-studio' data-testid='lzng-wizard'>
@@ -575,7 +584,7 @@ const OcdLandingZone = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdC
                 <button type='button' onClick={() => { setFrameStatus('loading'); setFrameKey((key) => key + 1) }}>Reload iframe</button>
                 <a href={UPSTREAM_LZ_STUDIO_URL} target='_blank' rel='noopener noreferrer'>Open upstream site</a>
                 <button type='button' onClick={() => { void importFromLandingZoneFiles(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, { activeFile, setActiveFile }) }}>Import LZ JSON to Designer</button>
-                <button type='button' aria-pressed={localWizard} onClick={() => setLocalWizard((value) => !value)}>Offline / Local Legacy Wizard</button>
+                <button type='button' aria-pressed={localWizard} onClick={() => { const opening = !localWizard; setSeed((current) => wizardSeedAfterToggle(current, opening)); setLocalWizard(opening) }}>Offline / Local Legacy Wizard</button>
             </div>
             {localWizard ? (
                 <WizardProvider seed={seed}><WizardBody onExit={onExit} onOpenInDesigner={onOpenInDesigner} /></WizardProvider>

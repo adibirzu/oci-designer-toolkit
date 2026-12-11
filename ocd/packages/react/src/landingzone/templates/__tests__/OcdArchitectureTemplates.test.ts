@@ -148,4 +148,17 @@ describe('OcdArchitectureTemplates', () => {
         blocks.forEach((block) => expect(block).toMatch(/type\s*=\s*"VCN"/))
         expect(blocks.join('\n')).not.toMatch(/"undefined"/)
     })
+
+    it('exports the Connected LZ OKE cluster and node pool with provider-valid arguments', () => {
+        const exporter = new OcdTerraformExporter()
+        exporter.export(findTemplate('connected-landing-zone')!.build())
+        const blocks = exporter.terraform.split(/(?=resource ")/)
+        const cluster = blocks.find((b) => b.startsWith('resource "oci_containerengine_cluster"'))!
+        const pool = blocks.find((b) => b.startsWith('resource "oci_containerengine_node_pool"'))!
+        expect(cluster).toMatch(/^\s*name\s*=\s*"/m)
+        expect(cluster).not.toMatch(/^\s*display_name\s*=/m)
+        expect(cluster).toMatch(/^\s*kubernetes_version\s*=\s*var\.oke_kubernetes_version/m)
+        expect(pool).toMatch(/^\s*name\s*=\s*"/m)
+        expect(exporter.terraform).toMatch(/variable "oke_kubernetes_version"/)
+    })
 })

@@ -121,6 +121,9 @@ export function createIntakeDocument(preview: IntakePreview, layoutStyle: string
         const ids = preview.topCompartmentIds.length ? preview.topCompartmentIds : (document.design.model.oci?.resources.compartment ?? []).map(resource => resource.id)
         ids.forEach((id, index) => document.addLayer(id, index === 0))
         document.autoLayout(document.getActivePage().id, true, layoutStyle)
+    } else if (!document.design.view.pages.some(page => page.coords.length > 0) && OcdDesign.getResources(document.design).length > 0) {
+        // Legacy OKIT JSON (and layout-less .okit) carries resources but no canvas coordinates.
+        document.autoLayout(document.getActivePage().id, true, layoutStyle)
     }
     return document
 }

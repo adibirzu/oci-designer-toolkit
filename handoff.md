@@ -1,20 +1,16 @@
 # Handoff — OCI Designer Toolkit PRD roadmap + LZ Studio embed
 
-Updated: 2026-12-11 (Claude Code, OracleDeveloper bot session)
+Updated: 2026-12-12 00:15 EET (Claude Code, OracleDeveloper bot session)
 
 ## Where the work lives
 
 - Worktree: `~/orca/workspaces/oci-designer-toolkit-fork/prd-base`, local branch `main`
-  (no upstream). Base: `origin/master` `82147d845`. Head: `722b6f098` + uncommitted fix below.
+  (no upstream yet). Base: `origin/master` `82147d845`.
 - Main checkout `~/dev/oci-designer-toolkit-fork` (`feature/azure-gcp-stencils-aws-more`,
-  1,622 unstaged deletions) — deliberately untouched. Do not clean it without owner OK.
-- Per-task Orca worktrees (lz-upstream-studio, trust-*, hard-*, maint-*, cat-*, canvas-*)
-  were consolidated into `main` and removed. Orca run `run_c5ac9553ee52` is finished
-  (all workers exited; "failed" entries were retried dispatches that later succeeded).
+  1,622 unstaged deletions) — deliberately untouched. Do not clean without owner OK.
+- Orca run `run_c5ac9553ee52` is finished; per-task worktrees were consolidated and removed.
 
-## Done (locally verified)
-
-All 13 roadmap issues plus LZ-STUDIO-001 are committed on local `main`:
+## Roadmap (all 13 issues + LZ-STUDIO-001), commits on `main`
 
 | Task | Issue | Commit(s) |
 |---|---|---|
@@ -35,37 +31,48 @@ All 13 roadmap issues plus LZ-STUDIO-001 are committed on local `main`:
 | CAT-002 first 5-resource catalog batch | #17 | `54854a1e4` |
 | Portfolio status update | — | `722b6f098` |
 
-Details per task: `docs/product/PORTFOLIO.md`, `SHARED_TASK_NOTES.remediation.md`.
+## Hardening after cross-family (Codex) review — 2026-12-11/12
 
-## This session (2026-12-11)
+| Commit | What |
+|---|---|
+| `b1842998a` | Restore metadata IP mangled by redaction in agent SSRF tests (baseline failure on master) |
+| `cbbabd2c3` | Round 1: LZ import discard/filename, iframe sandbox, native File›Open, TF comments, template CIDRs, non-OCI detach, WASM validate, codegen index, RM drawer copy |
+| `124381327` | Round 2: strip TF comments before import, codegen canonical ownership, real web discard prompt, Connected LZ replace guard, DRG network_details |
+| `170fbfa1e` | Round 3: DRG `network_details.id`, monotonic TF names (no duplicate addresses), guard vs fresh compartment, codegen link re-verify, stale e2e specs refreshed |
+| `bdc3629a4` | Round 4: DRG matches provider schema (no computed-only args, type default, external OCID literal), import reads `network_details.id`, guard counts unlaid-out resources, intake never binds basename save path, directory import root-module only |
 
-- Re-ran the full gate on `main`: found 2 failing tests in
-  `ocd/packages/react/src/architecture-agent/__tests__/OcdArchitectureAgent.test.ts`.
-  Pre-existing on `origin/master` (from `b0cc873a7`), not caused by the roadmap.
-  Cause: an earlier redaction pass rewrote the well-known public metadata address
-  `169.254.169.254` to `192.0.2.40` (TEST-NET-1, which the guard correctly does not block)
-  and mangled RFC1918 CIDR comments.
-- Fix (UNCOMMITTED): restored `169.254.169.254` in the test and comments; fixed CIDR
-  comments in `OcdArchitectureAgent.ts` (comment-only, no logic change).
-- Gate results after fix — **locally verified**:
-  - `cd ocd && npx tsc -b ./packages/react/tsconfig.lib.json --force` ✓
-  - `cd ocd && npm test` ✓ react 88 files / 718 tests; query, core, import, export, model all pass
-  - `cd ocd && npm run build:pages` ✓
-  - `bash scripts/check-redaction.sh` ✓
+| (next) | Round 5: OKE cluster/node pool export `name` + `kubernetes_version = var.oke_kubernetes_version` (declared variable), Connected LZ starts unsaved, replace guard counts documentation/variables, wizard seed applied only on first open, layout for layout-less design imports |
 
-## Next steps (need owner approval — not done)
+Every fix was test-first (failing test seen before the change).
 
-1. Review + commit the uncommitted fix, e.g.
-   `fix(test): restore cloud metadata IP mangled by redaction in agent SSRF tests`.
-2. Cross-family review before PR (crew gate), secret scan before commit/PR.
-3. Push `main` to a feature branch (include Linear `OCD-xxx` key if one exists — none found)
-   and open PR(s) against `adibirzu/oci-designer-toolkit` `master`. One PR or per-wave
-   split is the owner's call. No open PRs exist today.
-4. After merge: comment/close GitHub issues #6–#18 (all still open, 0 comments).
-5. Not yet done: browser smoke of the LZ Studio iframe page in a running Designer
-   (`npm run web`) — only unit/build verified. Upstream Pages URL was HTTP 200 and
-   iframe-embeddable as of 2026-12-07.
-6. Optional: add `169.254.169.254` to the redaction allowlist so future passes don't
-   rewrite it again.
+## Gate (locally verified on round-5 commit)
 
-No push, PR, merge, deploy, or issue mutation was performed.
+- `cd ocd && npx tsc -b ./packages/react/tsconfig.lib.json --force` ✓
+- `cd ocd && npm test` ✓ react 742; query 24, core 12, import 9, export 46, model 101
+- `cd ocd/packages/codegen-cli && npm test` ✓ 5; `node --test scripts/tests/*.test.mjs` ✓ 12
+- `cd ocd && npm run build:pages` ✓
+- Playwright `cd e2e && npx playwright test` ✓ 12 passed, 2 skipped by design (headless OE generation unavailable)
+- `bash scripts/check-redaction.sh` ✓, gitleaks on every commit ✓ (pre-commit redaction hook also active)
+
+Note: React tests consume compiled `@ocd/core`/`@ocd/model`/`@ocd/export`/`@ocd/import`;
+after editing those packages run `npm run compile --workspace=packages/<pkg>` first.
+
+## Status / next steps
+
+1. Codex review round 6 pending on the round-5 commit — push/PR only on SHIP (crew gate).
+   Rounds 1–5 each verified the previous fixes but surfaced new highs (25 fixed so far).
+2. On SHIP: push `main` to a feature branch (no Linear `OCD-xxx` key found) and open one PR
+   to `adibirzu/oci-designer-toolkit` `master`. Owner approved push/PR ("go"); merge still
+   needs explicit owner OK.
+3. After merge: comment/close issues #6–#18.
+
+## Known follow-ups (not blocking, out of scope)
+
+- Discovery PLANs have no in-app apply path; drawer says review-only. Needs a designed
+  handoff (touches apply authorization, a TRUST-006 non-goal).
+- Command-center "Open Design" still uses guided intake (result is unsaved; Save prompts).
+- Redaction-mangled IPs remain on `master` outside touched files (e.g. `OcdLzConfig.ts`
+  `DEFAULT_HUB_VCN`, `LzngHubStep.tsx`, governance checks, parser test cases). Consider
+  allow-listing well-known/RFC1918 addresses in the redaction tool and restoring them.
+- Codegen canonical index must stay the Terraform consumer's own path (current scripts).
+- Disk on this Mac is ~2.5 GiB free.
