@@ -82,6 +82,11 @@ function baseDesign(title: string): OcdDesign {
 // Template 1 — Hub-and-Spoke Network
 // ---------------------------------------------------------------------------
 
+/** DRG attachment network details the Terraform exporter emits as `network_details { type = "VCN" }`. */
+function vcnAttachmentDetails(vcnId: string) {
+    return { ...OciModelResources.OciDrgAttachment.NetworkDetails.newNetworkDetails(), ids: [vcnId], type: 'VCN' }
+}
+
 function buildHubSpoke(): OcdDesign {
     const design = baseDesign('Hub-and-Spoke Network')
 
@@ -128,6 +133,13 @@ function buildHubSpoke(): OcdDesign {
     hubSubnet.compartmentId = hubCmpt.id
     push(design, 'subnet', hubSubnet)
 
+    const drgAttHub = OciModelResources.OciDrgAttachment.newResource()
+    drgAttHub.displayName = 'Hub DRG Attachment'
+    drgAttHub.drgId = drg.id
+    drgAttHub.networkDetails = vcnAttachmentDetails(hubVcn.id)
+    drgAttHub.compartmentId = hubCmpt.id
+    push(design, 'drg_attachment', drgAttHub)
+
     // Hub IGW
     const igw = OciModelResources.OciInternetGateway.newResource()
     igw.displayName = 'Hub IGW'
@@ -152,7 +164,7 @@ function buildHubSpoke(): OcdDesign {
     const drgAttA = OciModelResources.OciDrgAttachment.newResource()
     drgAttA.displayName = 'Spoke-A DRG Attachment'
     drgAttA.drgId = drg.id
-    drgAttA.vcnId = spokeVcnA.id
+    drgAttA.networkDetails = vcnAttachmentDetails(spokeVcnA.id)
     drgAttA.compartmentId = hubCmpt.id
     push(design, 'drg_attachment', drgAttA)
 
@@ -173,7 +185,7 @@ function buildHubSpoke(): OcdDesign {
     const drgAttB = OciModelResources.OciDrgAttachment.newResource()
     drgAttB.displayName = 'Spoke-B DRG Attachment'
     drgAttB.drgId = drg.id
-    drgAttB.vcnId = spokeVcnB.id
+    drgAttB.networkDetails = vcnAttachmentDetails(spokeVcnB.id)
     drgAttB.compartmentId = hubCmpt.id
     push(design, 'drg_attachment', drgAttB)
 

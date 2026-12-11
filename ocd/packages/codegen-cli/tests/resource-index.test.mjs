@@ -130,5 +130,28 @@ test('regenerating one consumer does not rewrite sibling consumers through the s
     const alias = (destination) => join(destination, 'resources', 'generated', 'resource-index.ts')
     assert.match(readFileSync(alias(terraform), 'utf8'), /OciNew/)
     assert.doesNotMatch(readFileSync(alias(markdown), 'utf8'), /OciNew/)
-    assert.equal(statSync(alias(terraform)).ino, statSync(canonical).ino)
+})
+
+test('production layout: regenerating a sibling never rewrites the Terraform-owned canonical index', async (t) => {
+    const { writeSharedResourceIndex } = await import('../lib/esm/resource-index.js')
+    const root = mkdtempSync(join(tmpdir(), 'resource-index-production-'))
+    t.after(() => rmSync(root, { recursive: true, force: true }))
+    const generator = (content) => ({ sharedResourceIndexContent: () => content, sharedResourceIndexReExport: () => '' })
+    const [terraform, markdown] = ['terraform', 'markdown'].map(name => join(root, name))
+    const alias = (destination) => join(destination, 'resources', 'generated', 'resource-index.ts')
+    const canonical = alias(terraform)
+    const oldIndex = 'export * from "./OciVcn.js"\n', newIndex = oldIndex + 'export * from "./OciNew.js"\n'
+    for (const destination of [terraform, markdown]) {
+        mkdirSync(destination)
+        writeSharedResourceIndex(generator(oldIndex), destination, canonical)
+    }
+    assert.equal(statSync(alias(markdown)).ino, statSync(canonical).ino)
+
+    writeSharedResourceIndex(generator(newIndex), markdown, canonical)
+    assert.equal(readFileSync(canonical, 'utf8'), oldIndex)
+    assert.equal(readFileSync(alias(markdown), 'utf8'), newIndex)
+
+    writeSharedResourceIndex(generator(newIndex), terraform, canonical)
+    writeSharedResourceIndex(generator(newIndex), markdown, canonical)
+    assert.equal(statSync(alias(markdown)).ino, statSync(canonical).ino)
 })

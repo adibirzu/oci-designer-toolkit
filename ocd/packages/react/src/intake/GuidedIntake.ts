@@ -27,17 +27,29 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
 }
 // The existing Terraform lexer does not terminate on an unclosed quoted string.
 // Check delimiters before calling it so malformed input cannot hang the UI.
-function assertTerraformDelimiters(text: string): void {
+/**
+ * Validate delimiters and blank out comments. The Terraform lexer only knows
+ * `#` comments, so `//` and `/* *\/` bodies must be removed here, or resources
+ * the author disabled would be imported as live resources. Newlines are kept
+ * so parser line numbers still match the source file.
+ */
+function normalizeTerraformSource(text: string): string {
     const stack: string[] = []
+    const out: string[] = []
     let quoted = false
     let escaped = false
     let lineComment = false
     let blockComment = false
+    const blank = (ch: string) => out.push(ch === '\n' ? '\n' : ' ')
     for (let i = 0; i < text.length; i++) {
         const ch = text[i], next = text[i + 1]
-        if (lineComment) { if (ch === '\n') lineComment = false; continue }
-        if (blockComment) { if (ch === '*' && next === '/') { blockComment = false; i++ } continue }
+        if (lineComment) { if (ch === '\n') { lineComment = false; out.push(ch) } else blank(ch); continue }
+        if (blockComment) {
+            if (ch === '*' && next === '/') { blockComment = false; out.push('  '); i++ } else blank(ch)
+            continue
+        }
         if (quoted) {
+            out.push(ch)
             if (escaped) escaped = false
             else if (ch === '\\') escaped = true
             else if (ch === '"') {
@@ -46,10 +58,11 @@ function assertTerraformDelimiters(text: string): void {
             }
             continue
         }
-        if (ch === '#') { lineComment = true; continue }
-        if (ch === '/' && next === '/') { lineComment = true; i++; continue }
-        if (ch === '/' && next === '*') { blockComment = true; i++; continue }
+        if (ch === '#') { lineComment = true; blank(ch); continue }
+        if (ch === '/' && next === '/') { lineComment = true; out.push('  '); i++; continue }
+        if (ch === '/' && next === '*') { blockComment = true; out.push('  '); i++; continue }
         if (ch === '<' && next === '<') throw new Error('Terraform heredoc is not supported by this importer.')
+        out.push(ch)
         if (ch === '"') { quoted = true; continue }
         if (ch === '{' || ch === '[' || ch === '(') stack.push(ch)
         else if (ch === '}' || ch === ']' || ch === ')') {
@@ -58,6 +71,7 @@ function assertTerraformDelimiters(text: string): void {
         }
     }
     if (quoted || blockComment || stack.length) throw new Error('Incomplete input.')
+    return out.join('')
 }
 
 export function prepareIntake(source: IntakeSource, files: IntakeFile[]): IntakePreview {
@@ -70,8 +84,8 @@ export function prepareIntake(source: IntakeSource, files: IntakeFile[]): Intake
             if (parsed && typeof parsed === 'object' && parsed.model && parsed.view) design = parsed as OcdDesign
             else design = new OcdOKITImporter().parse(files[0].content)
         } else if (source === 'terraform') {
-            files.forEach(file => assertTerraformDelimiters(file.content))
-            design = adoptDesignIntoLandingZone(new OcdTerraformImporter().import(files.map(file => file.content).join('\n') + '\n'))
+            const sources = files.map(file => normalizeTerraformSource(file.content))
+            design = adoptDesignIntoLandingZone(new OcdTerraformImporter().import(sources.join('\n') + '\n'))
         } else if (source === 'lz') {
             const result = buildDesignFromLzUpload(files)
             if (Object.values(result.counts).reduce((total, count) => total + count, 0) <= (result.notes.some(note => note.startsWith('Synthesized a root compartment')) ? 1 : 0)) throw new Error('No supported resources found.')

@@ -7,28 +7,45 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { OcdCodeGenerator } from '@ocd/codegen'
 
+/** Write via rename so other paths hard-linked to the old body keep it. */
+function replaceFile(file: string, content: string) {
+    const temp = `${file}.${process.pid}.tmp`
+    fs.writeFileSync(temp, content)
+    fs.renameSync(temp, file)
+}
+
+/**
+ * Keep one generated resource index body shared by hard links, without letting a
+ * single generator run change what another package exports. Only the consumer
+ * whose own index IS the canonical path may replace it. Any other consumer links
+ * to the canonical body when it is identical, and otherwise writes a standalone
+ * copy (breaking the link) until the owner regenerates and they converge again.
+ */
 export function writeSharedResourceIndex(generator: OcdCodeGenerator, destination: string, canonical: string) {
     const alias = path.resolve(destination, 'resources/generated/resource-index.ts')
     canonical = path.resolve(canonical)
     const content = generator.sharedResourceIndexContent()
-    fs.mkdirSync(path.dirname(canonical), { recursive: true })
-    if (!fs.existsSync(canonical) || fs.readFileSync(canonical, 'utf8') !== content) {
-        // Replace via rename (new inode) instead of writing in place: sibling consumers
-        // hard-linked to the old body keep it until their own generator re-links, so a
-        // single-generator run cannot export classes those packages have not generated.
-        const temp = `${canonical}.${process.pid}.tmp`
-        fs.writeFileSync(temp, content)
-        fs.renameSync(temp, canonical)
+    const canonicalBody = fs.existsSync(canonical) ? fs.readFileSync(canonical, 'utf8') : undefined
+    const ownsCanonical = canonical === alias
+
+    if (ownsCanonical || canonicalBody === undefined) {
+        fs.mkdirSync(path.dirname(canonical), { recursive: true })
+        if (canonicalBody !== content) replaceFile(canonical, content)
     }
 
-    if (canonical !== alias) {
+    if (!ownsCanonical) {
         fs.mkdirSync(path.dirname(alias), { recursive: true })
-        // Hard links share one body while TypeScript and bundlers resolve each path's local classes.
-        const source = fs.statSync(canonical)
         const target = fs.lstatSync(alias, { throwIfNoEntry: false })
-        if (target?.dev !== source.dev || target.ino !== source.ino) {
+        if (fs.readFileSync(canonical, 'utf8') === content) {
+            // Hard links share one body while TypeScript and bundlers resolve each path's local classes.
+            const source = fs.statSync(canonical)
+            if (target?.dev !== source.dev || target.ino !== source.ino) {
+                if (target) fs.unlinkSync(alias)
+                fs.linkSync(canonical, alias)
+            }
+        } else {
             if (target) fs.unlinkSync(alias)
-            fs.linkSync(canonical, alias)
+            fs.writeFileSync(alias, content)
         }
     }
 

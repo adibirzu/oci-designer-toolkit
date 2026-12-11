@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { OcdDesign } from '@ocd/model'
+import { OcdTerraformExporter } from '@ocd/export'
 import { findTemplate, ocdArchitectureTemplates } from '../OcdArchitectureTemplates'
 
 function ociList(design: OcdDesign, key: string): Record<string, unknown>[] {
@@ -88,6 +89,24 @@ describe('OcdArchitectureTemplates', () => {
                 const x = range(String(a.cidrBlock)), y = range(String(b.cidrBlock))
                 expect(x.end < y.start || y.end < x.start, `${template.id}: ${a.displayName} ${a.cidrBlock} overlaps ${b.displayName} ${b.cidrBlock}`).toBe(true)
             }))
+        }
+    })
+
+    it.each(['hub-spoke-network', 'connected-landing-zone'])('%s attaches the hub and every spoke VCN to the DRG with exportable network details', (id) => {
+        const design = findTemplate(id)!.build()
+        const vcns = ociList(design, 'vcn')
+        const attachments = ociList(design, 'drg_attachment')
+        const exporter = new OcdTerraformExporter()
+        exporter.export(design)
+        const blocks = exporter.terraform.split(/(?=resource ")/)
+        for (const vcn of vcns.filter((v) => /^(Hub|Spoke-[AB]) VCN$/.test(String(v.displayName)))) {
+            const attachment = attachments.find((a) => (a.networkDetails as { ids?: string[] })?.ids?.includes(String(vcn.id)))
+            expect(attachment, `${vcn.displayName} attachment`).toBeDefined()
+            expect((attachment!.networkDetails as { type: string }).type).toBe('VCN')
+            const hcl = blocks.find((block) => block.startsWith('resource "oci_core_drg_attachment"') && block.includes(String(attachment!.displayName)))
+            expect(hcl, `${attachment!.displayName} HCL`).toBeDefined()
+            expect(hcl).toMatch(/network_details\s*{/)
+            expect(hcl).toMatch(/type\s*=\s*"VCN"/)
         }
     })
 })

@@ -48,6 +48,14 @@ describe('guided intake', () => {
         expect(preview.resourceCount).toBeGreaterThan(0)
     })
 
+    it('does not import resources that are commented out with // or /* */', () => {
+        const live = fixture('network.tf')
+        const baseline = prepareIntake('terraform', [{ name: 'network.tf', content: live }]).resourceCount
+        const disabled = live.replace(/resource\s+"oci_core_vcn"\s+"(\w+)"/, 'resource "oci_core_vcn" "$1_disabled"')
+        const content = `${live}\n/*\n${disabled}\n*/\n${disabled.split('\n').map((line) => `// ${line}`).join('\n')}\n`
+        expect(prepareIntake('terraform', [{ name: 'network.tf', content }]).resourceCount).toBe(baseline)
+    })
+
     it('creates imported layers only for the imported compartments', () => {
         const preview = prepareIntake('terraform', [{ name: 'network.tf', content: fixture('network.tf') }])
         const doc = createIntakeDocument(preview, 'dynamic-columns')

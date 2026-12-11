@@ -4,11 +4,19 @@
 */
 
 import { describe, expect, it } from 'vitest'
-import { clampDesignerCommandCenterPosition, getDesignerCommandCenterActionMetadata, getDesignerCommandCenterMode } from '../OcdDesignerCommandCenter'
+import { clampDesignerCommandCenterPosition, designerReplaceNeedsConfirmation, getDesignerCommandCenterActionMetadata, getDesignerCommandCenterMode } from '../OcdDesignerCommandCenter'
 
 describe('OcdDesigner command center', () => {
     it('uses the start panel for an empty active canvas', () => {
         expect(getDesignerCommandCenterMode(0)).toBe('empty')
+    })
+
+    it('asks before replacing a design with unsaved edits or content on any page', () => {
+        const clean = { resourceCount: 0, pageCoordCounts: [0, 0] }
+        expect(designerReplaceNeedsConfirmation(clean, { name: '', modified: false })).toBe(false)
+        expect(designerReplaceNeedsConfirmation(clean, { name: 'a.okit', modified: true })).toBe(true)
+        expect(designerReplaceNeedsConfirmation({ resourceCount: 0, pageCoordCounts: [0, 3] }, { name: '', modified: false })).toBe(true)
+        expect(designerReplaceNeedsConfirmation({ resourceCount: 2, pageCoordCounts: [0] }, { name: '', modified: false })).toBe(true)
     })
 
     it('uses compact shortcuts once the active canvas has resources', () => {

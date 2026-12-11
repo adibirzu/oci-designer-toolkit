@@ -20,8 +20,10 @@ import { OcdConsoleConfig } from '../components/OcdConsoleConfiguration'
 import { autoLayoutOptions } from '../data/OcdAutoLayoutOptions'
 import { ActiveFileContext } from './OcdConsole'
 import { findTemplate } from '../landingzone/templates/OcdArchitectureTemplates'
+import { OcdDesignFacade } from '../facade/OcdDesignFacade'
 import {
     clampDesignerCommandCenterPosition,
+    designerReplaceNeedsConfirmation,
     DesignerActionTone,
     DesignerCommandCenterActionId,
     DesignerCommandCenterPosition,
@@ -55,7 +57,7 @@ interface DesignerAction {
 }
 
 const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocument, setOcdDocument }: ConsolePageProps): JSX.Element => {
-    const { setActiveFile } = useContext(ActiveFileContext)
+    const { activeFile, setActiveFile } = useContext(ActiveFileContext)
     const panelRef = useRef<HTMLElement | null>(null)
     const dragState = useRef<DesignerCommandCenterDrag | null>(null)
     const [position, setPosition] = useState<DesignerCommandCenterPosition | null>(null)
@@ -78,6 +80,13 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         setOcdDocument(clone)
     }
     const createConnectedLandingZone = () => {
+        const state = { resourceCount, pageCoordCounts: ocdDocument.design.view.pages.map((page) => page.coords.length) }
+        if (!designerReplaceNeedsConfirmation(state, activeFile)) return replaceWithConnectedLandingZone()
+        OcdDesignFacade.discardConfirmation()
+            .then((discard) => { if (discard) replaceWithConnectedLandingZone() })
+            .catch((reason) => { console.warn('Discard confirmation failed', reason) })
+    }
+    const replaceWithConnectedLandingZone = () => {
         const template = findTemplate('connected-landing-zone')
         if (!template) return
         // This action explicitly replaces the empty canvas. Build a fresh document
