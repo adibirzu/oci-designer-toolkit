@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { intakeSources, prepareIntake, initialIntakeState, intakeReducer, placeIntake, createIntakeDocument } from '../GuidedIntake'
+import { intakeSources, prepareIntake, initialIntakeState, intakeReducer, placeIntake, createIntakeDocument, intakeActiveFile, rootTerraformFiles } from '../GuidedIntake'
 
 const fixture = (name: string) => readFileSync(new URL(`../../components/__tests__/fixtures/${name}`, import.meta.url), 'utf8')
 
@@ -54,6 +54,18 @@ describe('guided intake', () => {
         const disabled = live.replace(/resource\s+"oci_core_vcn"\s+"(\w+)"/, 'resource "oci_core_vcn" "$1_disabled"')
         const content = `${live}\n/*\n${disabled}\n*/\n${disabled.split('\n').map((line) => `// ${line}`).join('\n')}\n`
         expect(prepareIntake('terraform', [{ name: 'network.tf', content }]).resourceCount).toBe(baseline)
+    })
+
+    it('never binds an intake result to a save path it cannot know', () => {
+        // Browser File objects carry only a basename; saving to it could overwrite a different file.
+        expect(intakeActiveFile('design')).toEqual({ name: '', modified: true })
+        expect(intakeActiveFile('terraform')).toEqual({ name: '', modified: true })
+    })
+
+    it('imports only root-level .tf files from a selected directory, not nested modules', () => {
+        const file = (path: string) => ({ name: path.split('/').pop()!, webkitRelativePath: path })
+        const picked = rootTerraformFiles([file('stack/main.tf'), file('stack/modules/net/main.tf'), file('stack/vars.tf'), file('stack/README.md')])
+        expect(picked.map((f) => f.webkitRelativePath)).toEqual(['stack/main.tf', 'stack/vars.tf'])
     })
 
     it('creates imported layers only for the imported compartments', () => {

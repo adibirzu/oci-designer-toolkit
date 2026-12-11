@@ -13,10 +13,12 @@ describe('OcdDesigner command center', () => {
 
     it('asks before replacing a design with unsaved edits or content on any page', () => {
         // A fresh design carries a default compartment but nothing on any canvas page.
-        const fresh = { pageCoordCounts: [0, 0] }
+        const fresh = { pageCoordCounts: [0, 0], resourceCount: 1, freshResourceCount: 1 }
         expect(designerReplaceNeedsConfirmation(fresh, { name: '', modified: false })).toBe(false)
         expect(designerReplaceNeedsConfirmation(fresh, { name: 'a.okit', modified: true })).toBe(true)
-        expect(designerReplaceNeedsConfirmation({ pageCoordCounts: [0, 3] }, { name: '', modified: false })).toBe(true)
+        expect(designerReplaceNeedsConfirmation({ ...fresh, pageCoordCounts: [0, 3] }, { name: '', modified: false })).toBe(true)
+        // An imported model with no layout (e.g. legacy OKIT JSON) is still user work.
+        expect(designerReplaceNeedsConfirmation({ ...fresh, resourceCount: 7 }, { name: '', modified: false })).toBe(true)
     })
 
     it('uses compact shortcuts once the active canvas has resources', () => {

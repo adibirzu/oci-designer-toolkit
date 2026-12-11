@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import { OcdDesign } from '@ocd/model'
 import { OcdTerraformExporter } from '@ocd/export'
+import { OcdTerraformImporter } from '@ocd/import'
+import { applyCrossTenancyHubSpokeOverlay, LZ_CROSSTENANCY_HUBSPOKE_ENABLED_KEY } from '../../OcdLzCrossTenancyHubSpoke'
 import { findTemplate, ocdArchitectureTemplates } from '../OcdArchitectureTemplates'
 
 function ociList(design: OcdDesign, key: string): Record<string, unknown>[] {
@@ -110,6 +112,8 @@ describe('OcdArchitectureTemplates', () => {
             // OCI provider: network_details.id is the input; ids is computed-only.
             expect(hcl).toMatch(/\bid\s*=\s*local\.\w+_id/)
             expect(hcl).not.toMatch(/\bids\s*=/)
+            // Computed-only provider attributes must not be assigned.
+            expect(hcl).not.toMatch(/^\s*(compartment_id|is_cross_tenancy|transport_only_mode)\s*=/m)
         }
     })
 
@@ -118,5 +122,30 @@ describe('OcdArchitectureTemplates', () => {
             const names = Object.values(template.build().model.oci.resources).flat().map((r) => (r as { terraformResourceName: string }).terraformResourceName)
             expect(new Set(names).size, template.id).toBe(names.length)
         }
+    })
+
+    it('round-trips Connected LZ DRG attachment targets through Terraform export and import', () => {
+        const design = findTemplate('connected-landing-zone')!.build()
+        const exporter = new OcdTerraformExporter()
+        exporter.export(design)
+        const reimported = new OcdTerraformImporter().import(exporter.terraform)
+        const vcnByName = new Map(ociList(reimported, 'vcn').map((v) => [v.displayName, v.id]))
+        const targets = ociList(reimported, 'drg_attachment').map((a) => ({ name: a.displayName, ids: (a.networkDetails as { ids?: string[] })?.ids }))
+        expect(targets).toHaveLength(3)
+        expect(targets.find((t) => t.name === 'Hub DRG Attachment')?.ids).toEqual([vcnByName.get('Hub VCN')])
+        expect(targets.find((t) => t.name === 'Spoke-A DRG Attachment')?.ids).toEqual([vcnByName.get('Spoke-A VCN')])
+    })
+
+    it('exports external VCN targets and cross-tenancy attachments with a valid type', () => {
+        const design = findTemplate('hub-spoke-network')!.build()
+        const external = ociList(design, 'drg_attachment')[0] as { networkDetails: { ids: string[] } }
+        external.networkDetails.ids = ['<EXTERNAL_VCN_OCID>']
+        design.userDefined = { ...(design.userDefined ?? {}), lzOrigin: true, [LZ_CROSSTENANCY_HUBSPOKE_ENABLED_KEY]: true }
+        const exporter = new OcdTerraformExporter()
+        exporter.export(applyCrossTenancyHubSpokeOverlay(design))
+        const blocks = exporter.terraform.split(/(?=resource ")/).filter((b) => b.startsWith('resource "oci_core_drg_attachment"'))
+        expect(blocks.join('\n')).toMatch(/^\s*id\s*=\s*"<EXTERNAL_VCN_OCID>"/m)
+        blocks.forEach((block) => expect(block).toMatch(/type\s*=\s*"VCN"/))
+        expect(blocks.join('\n')).not.toMatch(/"undefined"/)
     })
 })

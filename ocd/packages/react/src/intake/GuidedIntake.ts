@@ -124,3 +124,21 @@ export function createIntakeDocument(preview: IntakePreview, layoutStyle: string
     }
     return document
 }
+
+/**
+ * Intake reads browser File objects, which expose only a basename. Binding that
+ * name as the active file would let Save write to a same-named file elsewhere,
+ * so every intake result starts unsaved and Save prompts for a destination.
+ */
+export function intakeActiveFile(_source: IntakeSource): { name: string; modified: boolean } {
+    return { name: '', modified: true }
+}
+
+/**
+ * Directory intake imports the selected root module only. Nested module files
+ * would be concatenated into one scope, letting a child resource replace a root
+ * resource with the same address.
+ */
+export function rootTerraformFiles<T extends { name: string; webkitRelativePath?: string }>(files: T[]): T[] {
+    return files.filter((file) => file.name.toLowerCase().endsWith('.tf') && (file.webkitRelativePath ?? file.name).split('/').length <= 2)
+}

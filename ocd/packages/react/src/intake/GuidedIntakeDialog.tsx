@@ -1,7 +1,7 @@
 import React, { useReducer, useState } from 'react'
 import OcdDocument from '../components/OcdDocument'
 import { OcdConsoleConfig } from '../components/OcdConsoleConfiguration'
-import { createIntakeDocument, initialIntakeState, intakeReducer, intakeSources, IntakeSource, placeIntake, prepareIntake } from './GuidedIntake'
+import { createIntakeDocument, initialIntakeState, intakeActiveFile, intakeReducer, intakeSources, IntakeSource, placeIntake, prepareIntake, rootTerraformFiles } from './GuidedIntake'
 
 interface Props {
     initialSource?: IntakeSource
@@ -38,7 +38,7 @@ export default function GuidedIntakeDialog({ initialSource, onClose, setOcdDocum
                 const config = OcdConsoleConfig.clone(ocdConsoleConfig)
                 config.config.displayPage = 'designer'
                 setOcdDocument(document)
-                setActiveFile({ name: result.source === 'design' ? result.filename : '', modified: result.source !== 'design' })
+                setActiveFile(intakeActiveFile(result.source))
                 setOcdConsoleConfig(config)
                 onClose()
             })
@@ -56,7 +56,7 @@ export default function GuidedIntakeDialog({ initialSource, onClose, setOcdDocum
                 {state.source ? <div key={state.source}>
                     <p>{state.source === 'design' ? 'Design files (.okit or OKIT JSON).' : state.source === 'terraform' ? 'Terraform files (.tf) or a directory containing .tf files.' : state.source === 'lz' ? 'Generated Landing Zone JSON files (.json).' : 'Uncompressed draw.io diagrams (.drawio or .xml).'}</p>
                     <label>{intakeSources[state.source].label} files <input type='file' accept={intakeSources[state.source].accept} multiple={intakeSources[state.source].multiple} onChange={event => setFiles(Array.from(event.target.files ?? []))} /></label>
-                    {state.source === 'terraform' && <label style={{ display: 'block' }}>Terraform directory <input type='file' multiple ref={node => { if (node) node.setAttribute('webkitdirectory', '') }} onChange={event => setFiles(Array.from(event.target.files ?? []).filter(file => file.name.toLowerCase().endsWith('.tf')))} /></label>}
+                    {state.source === 'terraform' && <label style={{ display: 'block' }}>Terraform directory (root module .tf files only) <input type='file' multiple ref={node => { if (node) node.setAttribute('webkitdirectory', '') }} onChange={event => setFiles(rootTerraformFiles(Array.from(event.target.files ?? [])))} /></label>}
                     <p>{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} selected` : 'No files selected.'}</p>
                 </div> : <p>Select a source to choose files.</p>}
                 <button type='button' onClick={preview} disabled={!state.source || !files.length || busy}>{busy ? 'Validating…' : 'Preview'}</button>
