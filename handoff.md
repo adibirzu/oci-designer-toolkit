@@ -41,7 +41,7 @@ Updated: 2026-12-12 00:15 EET (Claude Code, OracleDeveloper bot session)
 | `170fbfa1e` | Round 3: DRG `network_details.id`, monotonic TF names (no duplicate addresses), guard vs fresh compartment, codegen link re-verify, stale e2e specs refreshed |
 | `bdc3629a4` | Round 4: DRG matches provider schema (no computed-only args, type default, external OCID literal), import reads `network_details.id`, guard counts unlaid-out resources, intake never binds basename save path, directory import root-module only |
 
-| (next) | Round 5: OKE cluster/node pool export `name` + `kubernetes_version = var.oke_kubernetes_version` (declared variable), Connected LZ starts unsaved, replace guard counts documentation/variables, wizard seed applied only on first open, layout for layout-less design imports |
+| `d53b3df47` | Round 5: OKE cluster/node pool export `name` + `kubernetes_version = var.oke_kubernetes_version` (declared variable), Connected LZ starts unsaved, replace guard counts documentation/variables, wizard seed applied only on first open, layout for layout-less design imports |
 
 Every fix was test-first (failing test seen before the change).
 
