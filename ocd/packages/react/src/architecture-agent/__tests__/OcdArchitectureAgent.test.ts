@@ -263,10 +263,10 @@ describe('OcdArchitectureAgent', () => {
     })
 
     it('blocks LLM endpoints that resolve to internal or metadata IPv4 hosts (W5-S2)', () => {
-        expect(isBlockedLlmHost('192.0.2.40')).toBe(true) // cloud metadata
-        expect(isBlockedLlmHost('10.1.2.3')).toBe(true) // 192.0.2.1/8
+        expect(isBlockedLlmHost('169.254.169.254')).toBe(true) // cloud metadata
+        expect(isBlockedLlmHost('10.1.2.3')).toBe(true) // 10.0.0.0/8
         expect(isBlockedLlmHost('172.16.0.1')).toBe(true) // 172.16.0.0/12
-        expect(isBlockedLlmHost('192.168.1.1')).toBe(true) // 192.0.2.42/16
+        expect(isBlockedLlmHost('192.168.1.1')).toBe(true) // 192.168.0.0/16
         expect(isBlockedLlmHost('0.0.0.0')).toBe(true) // unspecified
         expect(isBlockedLlmHost('8.8.8.8')).toBe(false) // public
         expect(isBlockedLlmHost('api.openai.com')).toBe(false) // non-IP hostname
@@ -280,7 +280,7 @@ describe('OcdArchitectureAgent', () => {
 
         await expect(callOpenAiCompatibleArchitectureAgent(
             {
-                endpoint: 'https://192.0.2.40/latest/meta-data',
+                endpoint: 'https://169.254.169.254/latest/meta-data',
                 model: 'test-model',
             },
             'Create a private app VCN.',
