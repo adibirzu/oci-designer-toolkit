@@ -12,11 +12,11 @@ describe('OcdDesigner command center', () => {
     })
 
     it('asks before replacing a design with unsaved edits or content on any page', () => {
-        const clean = { resourceCount: 0, pageCoordCounts: [0, 0] }
-        expect(designerReplaceNeedsConfirmation(clean, { name: '', modified: false })).toBe(false)
-        expect(designerReplaceNeedsConfirmation(clean, { name: 'a.okit', modified: true })).toBe(true)
-        expect(designerReplaceNeedsConfirmation({ resourceCount: 0, pageCoordCounts: [0, 3] }, { name: '', modified: false })).toBe(true)
-        expect(designerReplaceNeedsConfirmation({ resourceCount: 2, pageCoordCounts: [0] }, { name: '', modified: false })).toBe(true)
+        // A fresh design carries a default compartment but nothing on any canvas page.
+        const fresh = { pageCoordCounts: [0, 0] }
+        expect(designerReplaceNeedsConfirmation(fresh, { name: '', modified: false })).toBe(false)
+        expect(designerReplaceNeedsConfirmation(fresh, { name: 'a.okit', modified: true })).toBe(true)
+        expect(designerReplaceNeedsConfirmation({ pageCoordCounts: [0, 3] }, { name: '', modified: false })).toBe(true)
     })
 
     it('uses compact shortcuts once the active canvas has resources', () => {

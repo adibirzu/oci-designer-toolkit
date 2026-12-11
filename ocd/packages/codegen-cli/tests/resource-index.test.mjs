@@ -155,3 +155,29 @@ test('production layout: regenerating a sibling never rewrites the Terraform-own
     writeSharedResourceIndex(generator(newIndex), markdown, canonical)
     assert.equal(statSync(alias(markdown)).ino, statSync(canonical).ino)
 })
+
+test('a sibling never keeps a link to a canonical body that changed after its comparison', async (t) => {
+    const fs = (await import('node:fs')).default
+    const { writeSharedResourceIndex } = await import('../lib/esm/resource-index.js')
+    const root = mkdtempSync(join(tmpdir(), 'resource-index-race-'))
+    t.after(() => rmSync(root, { recursive: true, force: true }))
+    const generator = (content) => ({ sharedResourceIndexContent: () => content, sharedResourceIndexReExport: () => '' })
+    const alias = (destination) => join(destination, 'resources', 'generated', 'resource-index.ts')
+    const [terraform, markdown] = ['terraform', 'markdown'].map(name => join(root, name))
+    const canonical = alias(terraform)
+    const oldIndex = 'export * from "./OciVcn.js"\n'
+    mkdirSync(terraform); mkdirSync(markdown)
+    writeSharedResourceIndex(generator(oldIndex), terraform, canonical)
+    const link = fs.linkSync
+    t.after(() => { fs.linkSync = link })
+    fs.linkSync = (from, to) => {
+        // Terraform regenerates concurrently between the sibling's compare and its link.
+        const temp = `${canonical}.race`
+        fs.writeFileSync(temp, oldIndex + 'export * from "./OciNew.js"\n')
+        fs.renameSync(temp, canonical)
+        return link(from, to)
+    }
+    writeSharedResourceIndex(generator(oldIndex), markdown, canonical)
+    fs.linkSync = link
+    assert.equal(readFileSync(alias(markdown), 'utf8'), oldIndex)
+})

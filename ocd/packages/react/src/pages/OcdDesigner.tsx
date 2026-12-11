@@ -80,7 +80,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         setOcdDocument(clone)
     }
     const createConnectedLandingZone = () => {
-        const state = { resourceCount, pageCoordCounts: ocdDocument.design.view.pages.map((page) => page.coords.length) }
+        const state = { pageCoordCounts: ocdDocument.design.view.pages.map((page) => page.coords.length) }
         if (!designerReplaceNeedsConfirmation(state, activeFile)) return replaceWithConnectedLandingZone()
         OcdDesignFacade.discardConfirmation()
             .then((discard) => { if (discard) replaceWithConnectedLandingZone() })

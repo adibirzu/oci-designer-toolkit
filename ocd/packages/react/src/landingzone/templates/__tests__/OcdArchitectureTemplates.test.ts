@@ -107,6 +107,16 @@ describe('OcdArchitectureTemplates', () => {
             expect(hcl, `${attachment!.displayName} HCL`).toBeDefined()
             expect(hcl).toMatch(/network_details\s*{/)
             expect(hcl).toMatch(/type\s*=\s*"VCN"/)
+            // OCI provider: network_details.id is the input; ids is computed-only.
+            expect(hcl).toMatch(/\bid\s*=\s*local\.\w+_id/)
+            expect(hcl).not.toMatch(/\bids\s*=/)
+        }
+    })
+
+    it('gives every template resource a unique Terraform address', () => {
+        for (const template of ocdArchitectureTemplates) {
+            const names = Object.values(template.build().model.oci.resources).flat().map((r) => (r as { terraformResourceName: string }).terraformResourceName)
+            expect(new Set(names).size, template.id).toBe(names.length)
         }
     })
 })

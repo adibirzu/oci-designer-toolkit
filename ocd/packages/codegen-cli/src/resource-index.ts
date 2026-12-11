@@ -43,6 +43,12 @@ export function writeSharedResourceIndex(generator: OcdCodeGenerator, destinatio
                 if (target) fs.unlinkSync(alias)
                 fs.linkSync(canonical, alias)
             }
+            // The owner only ever replaces the canonical by rename, so the linked inode is
+            // immutable: re-reading it detects a concurrent regeneration since the compare.
+            if (fs.readFileSync(alias, 'utf8') !== content) {
+                fs.unlinkSync(alias)
+                fs.writeFileSync(alias, content)
+            }
         } else {
             if (target) fs.unlinkSync(alias)
             fs.writeFileSync(alias, content)

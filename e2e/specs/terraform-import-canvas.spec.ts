@@ -90,10 +90,16 @@ test.describe('Terraform import → canvas', () => {
     writeFileSync(fixturePath, SYNTHETIC_TERRAFORM, 'utf8')
 
     try {
-      const fileChooserPromise = page.waitForEvent('filechooser', { timeout: 15_000 })
+      // TRUST-003: Import Terraform opens the guided intake dialog (preview, then
+      // explicit confirmation) instead of a bare file picker.
       await importButton.click()
-      const fileChooser = await fileChooserPromise
-      await fileChooser.setFiles(fixturePath)
+      const dialog = page.getByRole('dialog', { name: 'Architecture intake' })
+      await expect(dialog).toBeVisible({ timeout: 15_000 })
+      await dialog.locator('input[type="file"][accept=".tf"]').setInputFiles(fixturePath)
+      await dialog.getByRole('button', { name: 'Preview' }).click()
+      await expect(dialog.getByText(/synthetic\.tf: \d+ resources?/)).toBeVisible({ timeout: 15_000 })
+      await dialog.getByRole('button', { name: 'Replace current design' }).click()
+      await expect(dialog).toBeHidden()
 
       /* ── 4. The console switches to the Designer with rendered nodes ── */
       await expect(page.locator('.ocd-designer')).toBeVisible({ timeout: 20_000 })

@@ -31,13 +31,16 @@ export interface DesignerCommandCenterActionMetadata {
 }
 
 export interface DesignerReplaceState {
-    resourceCount: number
     pageCoordCounts: number[]
 }
 
-/** Replacing the whole document must be confirmed when anything could be lost, on any page. */
+/**
+ * Replacing the whole document must be confirmed when unsaved edits or canvas
+ * content (on any page) could be lost. A fresh design's default compartment is
+ * not user work, so it does not count.
+ */
 export const designerReplaceNeedsConfirmation = (state: DesignerReplaceState, activeFile: { modified: boolean }): boolean =>
-    activeFile.modified || state.resourceCount > 0 || state.pageCoordCounts.some((count) => count > 0)
+    activeFile.modified || state.pageCoordCounts.some((count) => count > 0)
 
 export const getDesignerCommandCenterMode = (coordsCount: number): 'empty' | 'compact' => coordsCount === 0 ? 'empty' : 'compact'
 
