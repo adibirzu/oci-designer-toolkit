@@ -71,7 +71,25 @@ after editing those packages run `npm run compile --workspace=packages/<pkg>` fi
      before the provider hydrates the saved draft; Save draft can overwrite it.
 2. Options: (a) fix these 3 + one more review round, (b) open a draft PR now with known issues
    listed, (c) split the Connected LZ starter out of this PR (most round-4..6 highs live there).
-3. After merge: comment/close issues #6–#18.
+3. 2026-12-12 morning: owner picked (a). Terra fixed the 3 round-6 highs (uncommitted working tree:
+   OcdLzOke.ts, OcdLzWizardContext.tsx, OcdCommonTags.tsx, OcdDesigner.tsx,
+   OcdDesignerCommandCenter.ts + tests incl. new OcdLzWizardHydration.test.tsx). Local gate green:
+   tsc 0; vitest react 746, core 12, model 101, export 46, import 9, query 24; build:pages 0;
+   Playwright 12 passed / 2 skipped (build with `OCD_PAGES_BASE=/ npm run build:pages` first,
+   default base is /oci-designer-toolkit/ and breaks e2e).
+   Review round 7 (Sol): round-6 tags + wizard fixes accepted; BLOCK with 5 highs
+   (verbatim: scratchpad codex-review7.md):
+   - `OcdLzOke.ts:136` node pool still invalid: `node_source_details` lacks `image_id`,
+     `source_type = ""`, `cni_type = ""`, `size = 0`.
+   - `OcdLzOke.ts:132` literal version + overlay reapply keeps unused `oke_kubernetes_version`
+     declaration (no default) → noninteractive plan needs input.
+   - `OcdArchitectureTemplates.ts:580` Connected LZ IAM blueprint policies/tag namespace export
+     `display_name`, omit required `name`.
+   - `OciConsoleHistory.ts:87` external `instance_id` OCID turns into a comment on re-export.
+   - `scripts/setup_landing_zone.mjs:263` `setup-lz --ref <sha>` header still credits manifest SHA.
+   3 of 5 are the Connected LZ starter. Owner decides: split Connected LZ out (c) and fix the
+   other 2, keep iterating, or draft PR.
+4. After merge: comment/close issues #6–#18.
 
 ## Known follow-ups (not blocking, out of scope)
 

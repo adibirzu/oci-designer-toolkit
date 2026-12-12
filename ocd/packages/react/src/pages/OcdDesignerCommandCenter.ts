@@ -3,6 +3,14 @@
 ** Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 */
 
+import type { OcdDesign } from '@ocd/model'
+
+export const hasDesignNonCanvasWork = (design: OcdDesign): boolean =>
+    Boolean(design.metadata.documentation?.trim()) || design.view.pages.some((page) => Boolean(page.documentation?.trim())) ||
+    Object.values(design.model).some((model) => (model?.vars?.length ?? 0) > 0) ||
+    Object.keys(design.model.oci.tags?.freeformTags ?? {}).length > 0 ||
+    Object.values(design.model.oci.tags?.definedTags ?? {}).some((tags) => Object.keys(tags).length > 0)
+
 export type DesignerActionTone = 'primary' | 'standard'
 
 export interface DesignerCommandCenterPosition {

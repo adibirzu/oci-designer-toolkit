@@ -129,10 +129,15 @@ export function applyOkeNativeOverlay(design: OcdDesign): OcdDesign {
     // kubernetes_version is required and changes often: export it as a declared
     // variable the operator sets, rather than an empty or stale literal.
     if (!cluster.kubernetesVersion) cluster.kubernetesVersion = `var.${OKE_KUBERNETES_VERSION_VAR}`
-    ensureOkeKubernetesVersionVariable(next)
+    if (cluster.kubernetesVersion === `var.${OKE_KUBERNETES_VERSION_VAR}`) ensureOkeKubernetesVersionVariable(next)
+    cluster.endpointConfig = { ...(cluster.endpointConfig as object), subnetId: subnetByRole.api_subnet?.id }
 
     // Node pool: workers in the node subnet (pod subnet drives VCN-native CNI).
     const nodePool = upsertRole(next, ROLE_SPECS.find((s) => s.role === 'node_pool')!, compartmentId)
+    if (!nodePool.nodeShape) {
+        nodePool.nodeShape = 'VM.Standard.E5.Flex'
+        nodePool.nodeShapeConfig = { ocpus: 1, memoryInGbs: 8 }
+    }
     nodePool.clusterId = cluster.id
     nodePool.subnetIds = [subnetByRole.node_subnet?.id ?? '']
 

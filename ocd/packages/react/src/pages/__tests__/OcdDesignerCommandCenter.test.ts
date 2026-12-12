@@ -4,7 +4,8 @@
 */
 
 import { describe, expect, it } from 'vitest'
-import { clampDesignerCommandCenterPosition, designerReplaceNeedsConfirmation, getDesignerCommandCenterActionMetadata, getDesignerCommandCenterMode, REPLACEMENT_ACTIVE_FILE } from '../OcdDesignerCommandCenter'
+import { OcdDesign } from '@ocd/model'
+import { hasDesignNonCanvasWork, clampDesignerCommandCenterPosition, designerReplaceNeedsConfirmation, getDesignerCommandCenterActionMetadata, getDesignerCommandCenterMode, REPLACEMENT_ACTIVE_FILE } from '../OcdDesignerCommandCenter'
 
 describe('OcdDesigner command center', () => {
     it('uses the start panel for an empty active canvas', () => {
@@ -21,6 +22,16 @@ describe('OcdDesigner command center', () => {
         expect(designerReplaceNeedsConfirmation({ ...fresh, resourceCount: 7 }, { name: '', modified: false })).toBe(true)
         // Documentation or variables edited before any resource is placed.
         expect(designerReplaceNeedsConfirmation({ ...fresh, hasNonCanvasWork: true }, { name: '', modified: false })).toBe(true)
+    })
+
+    it('treats common defined and freeform tags as work', () => {
+        const design = OcdDesign.newDesign()
+        expect(hasDesignNonCanvasWork(design)).toBe(false)
+        design.model.oci.tags.freeformTags = { team: 'example' }
+        expect(hasDesignNonCanvasWork(design)).toBe(true)
+        design.model.oci.tags.freeformTags = {}
+        design.model.oci.tags.definedTags = { Operations: { owner: 'example' } }
+        expect(hasDesignNonCanvasWork(design)).toBe(true)
     })
 
     it('starts a replacement design unsaved so Save cannot overwrite a same-named file', () => {

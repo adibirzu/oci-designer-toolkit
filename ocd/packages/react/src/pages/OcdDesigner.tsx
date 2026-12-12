@@ -22,6 +22,7 @@ import { ActiveFileContext } from './OcdConsole'
 import { findTemplate } from '../landingzone/templates/OcdArchitectureTemplates'
 import { OcdDesignFacade } from '../facade/OcdDesignFacade'
 import {
+    hasDesignNonCanvasWork,
     clampDesignerCommandCenterPosition,
     designerReplaceNeedsConfirmation,
     REPLACEMENT_ACTIVE_FILE,
@@ -82,7 +83,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
     }
     const createConnectedLandingZone = () => {
         const design = ocdDocument.design
-        const hasNonCanvasWork = Boolean(design.metadata.documentation?.trim()) || design.view.pages.some((page) => Boolean(page.documentation?.trim())) || Object.values(design.model).some((model: any) => (model?.vars?.length ?? 0) > 0)
+        const hasNonCanvasWork = hasDesignNonCanvasWork(design)
         const state = { pageCoordCounts: design.view.pages.map((page) => page.coords.length), resourceCount, freshResourceCount: OcdDocument.new().getResources().length, hasNonCanvasWork }
         if (!designerReplaceNeedsConfirmation(state, activeFile)) return replaceWithConnectedLandingZone()
         OcdDesignFacade.discardConfirmation()
