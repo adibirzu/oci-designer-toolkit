@@ -59,11 +59,18 @@ after editing those packages run `npm run compile --workspace=packages/<pkg>` fi
 
 ## Status / next steps
 
-1. Codex review round 6 pending on the round-5 commit — push/PR only on SHIP (crew gate).
-   Rounds 1–5 each verified the previous fixes but surfaced new highs (25 fixed so far).
-2. On SHIP: push `main` to a feature branch (no Linear `OCD-xxx` key found) and open one PR
-   to `adibirzu/oci-designer-toolkit` `master`. Owner approved push/PR ("go"); merge still
-   needs explicit owner OK.
+1. Codex review round 6 (on `a368ccd5b`, 2026-12-12 02:2x) verified all round-5 fixes but returned
+   BLOCK with 3 new highs. Loop stopped here per plan (6 rounds, 25 highs fixed; each round finds
+   new edge cases in the same new features). NOT pushed, no PR. Owner decides next step.
+   Open highs:
+   - `OcdLzOke.ts:126` Connected LZ OKE export: `endpoint_config` lacks required `subnet_id`;
+     node pool `node_shape = ""`. Re-applying overlay to a versioned cluster adds an unused
+     `oke_kubernetes_version` variable.
+   - `OcdDesigner.tsx:85` replace guard ignores common OCI tags (tag editor does not set modified).
+   - `OcdLandingZone.tsx:101` clearing the seed on reopen: wizard form initialises from defaults
+     before the provider hydrates the saved draft; Save draft can overwrite it.
+2. Options: (a) fix these 3 + one more review round, (b) open a draft PR now with known issues
+   listed, (c) split the Connected LZ starter out of this PR (most round-4..6 highs live there).
 3. After merge: comment/close issues #6–#18.
 
 ## Known follow-ups (not blocking, out of scope)
