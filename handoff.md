@@ -126,6 +126,14 @@ after editing those packages run `npm run compile --workspace=packages/<pkg>` fi
   Pre-existing on origin/master (not blockers): `setup-lz --latest` mislabel; list-valued locals crash
   import (`.split()`); locked API Key emits `compartment_id` without `user_id`.
 
+## PR — 2026-12-12
+
+- Owner chose a draft PR with the round-12 open highs listed: https://github.com/adibirzu/oci-designer-toolkit/pull/19
+  (branch `feat/OCD-840-prd-roadmap`, head `efe66418f` + this handoff note). Draft until the 4 open
+  highs are fixed and a cross-family review returns SHIP. No merge without owner OK.
+- CI note: GitHub Actions jobs may not start on this account until billing/spending limit is fixed
+  (seen on orafuse #99).
+
 ## Known follow-ups (not blocking, out of scope)
 
 
