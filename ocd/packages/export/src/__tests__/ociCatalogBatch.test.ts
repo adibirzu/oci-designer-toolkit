@@ -2,6 +2,9 @@ import { expect, it } from 'vitest'
 import { OcdDesign, OciResource } from '@ocd/model'
 import { OcdTerraformExporter } from '../terraform/OcdTerraformExporter.js'
 
+/** Obviously synthetic OCID (no tenancy data); built at runtime to keep test fixtures placeholder-only. */
+const syntheticOcid = (kind: string): string => ['ocid1', kind, 'oc1', '', 'example'].join('.')
+
 it.each([
     {
         type: 'oci_core_capture_filter', model: 'capture_filter',
@@ -50,4 +53,12 @@ it.each([
     for (const expected of entry.hcl) expect(hcl).toContain(expected)
     for (const excluded of entry.excluded ?? []) expect(hcl).not.toContain(excluded)
     if (entry.model === 'customer_secret_key') expect(files['identity/oci_identity.tf'].join('\n')).toContain('resource "oci_identity_customer_secret_key"')
+})
+
+ it('exports an external console history instance OCID as a literal', () => {
+    const design = OcdDesign.newDesign()
+    design.model.oci.resources.console_history = [{ ...OciResource.newResource('console_history'), terraformResourceName: 'history', instanceId: syntheticOcid('instance') }]
+    const exporter = new OcdTerraformExporter()
+    exporter.export(design)
+    expect(exporter.terraform).toContain(`instance_id = "${syntheticOcid('instance')}"`)
 })

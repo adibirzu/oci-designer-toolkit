@@ -7,6 +7,23 @@ import { OcdUtils } from '@ocd/core'
 import { OcdSchema, OcdSchemaAttribute, OcdSchemaAttributes, OcdSchemaResource } from '../types/OcdSchema.js'
 import { OcdCodeGenerator } from './OcdCodeGenerator.js'
 
+/** OCI list data sources are the English plural of the resource type (policy -> policies, address -> addresses). */
+export const pluralizeTerraformDataSource = (tfResource: string): string => {
+    if (/[^aeiou]y$/.test(tfResource)) return `${tfResource.slice(0, -1)}ies`
+    if (/(s|x|z|ch|sh)$/.test(tfResource)) return `${tfResource}es`
+    return `${tfResource}s`
+}
+
+/** Data sources scoped by a parent other than the compartment. */
+const DATA_SOURCE_PARENTS: Record<string, { attribute: string, property: string }> = {
+    oci_identity_customer_secret_key: { attribute: 'user_id', property: 'userId' },
+}
+
+export const dataSourceParentAssignment = (tfResource: string): string => {
+    const parent = DATA_SOURCE_PARENTS[tfResource] ?? { attribute: 'compartment_id', property: 'compartmentId' }
+    return `${parent.attribute} = "\${resource.${parent.property}}"`
+}
+
 export class OcdTerraformGenerator extends OcdCodeGenerator {
     terraformMetadataOverrides: Record<string, Record<string, any>> = {}
     protected schemaScopedCommonArguments = new Set<string>()
@@ -105,9 +122,9 @@ locals {
     generateData(resource: Model.${this.interfaceName(resource)}) {
         const content = \`
 # ------ Read ${OcdUtils.toTitle(resource)}
-data "${schema.tf_resource}s" "\${resource.terraformResourceName}" {
+data "${pluralizeTerraformDataSource(String(schema.tf_resource))}" "\${resource.terraformResourceName}" {
     # Required
-    compartment_id = "\${resource.compartmentId}"
+    ${dataSourceParentAssignment(String(schema.tf_resource))}
     filter {
         name = "id"
         values = ["\${resource.id}"]

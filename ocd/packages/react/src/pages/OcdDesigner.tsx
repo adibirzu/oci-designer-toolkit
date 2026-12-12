@@ -19,13 +19,8 @@ import { DragData, newDragData } from '../types/DragData'
 import { OcdConsoleConfig } from '../components/OcdConsoleConfiguration'
 import { autoLayoutOptions } from '../data/OcdAutoLayoutOptions'
 import { ActiveFileContext } from './OcdConsole'
-import { findTemplate } from '../landingzone/templates/OcdArchitectureTemplates'
-import { OcdDesignFacade } from '../facade/OcdDesignFacade'
 import {
-    hasDesignNonCanvasWork,
     clampDesignerCommandCenterPosition,
-    designerReplaceNeedsConfirmation,
-    REPLACEMENT_ACTIVE_FILE,
     DesignerActionTone,
     DesignerCommandCenterActionId,
     DesignerCommandCenterPosition,
@@ -59,7 +54,7 @@ interface DesignerAction {
 }
 
 const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocument, setOcdDocument }: ConsolePageProps): JSX.Element => {
-    const { activeFile, setActiveFile } = useContext(ActiveFileContext)
+    const { setActiveFile } = useContext(ActiveFileContext)
     const panelRef = useRef<HTMLElement | null>(null)
     const dragState = useRef<DesignerCommandCenterDrag | null>(null)
     const [position, setPosition] = useState<DesignerCommandCenterPosition | null>(null)
@@ -81,27 +76,6 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         clone.dialog.templateGallery = true
         setOcdDocument(clone)
     }
-    const createConnectedLandingZone = () => {
-        const design = ocdDocument.design
-        const hasNonCanvasWork = hasDesignNonCanvasWork(design)
-        const state = { pageCoordCounts: design.view.pages.map((page) => page.coords.length), resourceCount, freshResourceCount: OcdDocument.new().getResources().length, hasNonCanvasWork }
-        if (!designerReplaceNeedsConfirmation(state, activeFile)) return replaceWithConnectedLandingZone()
-        OcdDesignFacade.discardConfirmation()
-            .then((discard) => { if (discard) replaceWithConnectedLandingZone() })
-            .catch((reason) => { console.warn('Discard confirmation failed', reason) })
-    }
-    const replaceWithConnectedLandingZone = () => {
-        const template = findTemplate('connected-landing-zone')
-        if (!template) return
-        // This action explicitly replaces the empty canvas. Build a fresh document
-        // instead of cloning the active one so an invalid resource edit in an old
-        // document cannot prevent the user from starting a connected foundation.
-        const document = OcdDocument.new()
-        document.design = template.build()
-        document.autoLayout(document.getActivePage().id, true, ocdConsoleConfig.config.defaultAutoArrangeStyle ?? 'dynamic-columns')
-        setOcdDocument(document)
-        setActiveFile({ ...REPLACEMENT_ACTIVE_FILE })
-    }
     const showResourcePalette = () => {
         const consoleConfig = OcdConsoleConfig.clone(ocdConsoleConfig)
         consoleConfig.config.showPalette = true
@@ -109,7 +83,6 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
     }
     const actions = useMemo<DesignerAction[]>(() => {
         const handlers: Record<DesignerCommandCenterActionId, () => void> = {
-            'connected-landing-zone': createConnectedLandingZone,
             'landing-zone': () => openPage('landingzone'),
             'ai-architect': () => openPage('agent'),
             terraform: () => setIntakeSource('terraform'),
@@ -127,7 +100,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
     }, [ocdConsoleConfig, ocdDocument, setActiveFile, setOcdConsoleConfig, setOcdDocument])
     const visibleActions = emptyCanvas
         ? actions
-        : actions.filter((action) => action.id !== 'palette' && action.id !== 'connected-landing-zone')
+        : actions.filter((action) => action.id !== 'palette')
     const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0) return
         const panel = panelRef.current

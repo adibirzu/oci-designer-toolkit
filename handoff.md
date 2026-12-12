@@ -91,7 +91,43 @@ after editing those packages run `npm run compile --workspace=packages/<pkg>` fi
    other 2, keep iterating, or draft PR.
 4. After merge: comment/close issues #6–#18.
 
+## Round 9/10 — 2026-12-12
+
+- Sol round 9 confirmed the round-8 fixes (external OCID lists/nested blocks; `--ref` kept in the
+  regeneration command). New: plain `npm run generate-lz-jsonnet` after `setup-lz --ref` credited
+  the manifest pin. Fixed: setup-lz writes `oe/gen/.upstream-ref` (git-ignored, beside the vendored
+  sources); the generator uses it when no `--ref` is passed and refuses a mismatching `--ref`.
+  Test-first (2 red → 16/16 scripts green).
+- Sol round 10: marker could be missing or race with copy; Capacity Topology (new on this branch)
+  inherited the literal-AD export bug. Fixed: the generator now requires the marker (fails with a
+  setup-lz hint when absent, rejects a mismatching `--ref`); setup-lz stages sources + marker and
+  swaps the directory with one rename. Availability domains: exporter maps only numeric indexes to
+  `local.ad-N_name`, quotes literal AD names, emits a TODO comment when a required AD is unset;
+  importer maps `local.ad-N_name` back to `N`. Generic fix, so it also closes the master-era bug for
+  every AD resource. Test-first (import 2 red → 9/9; scripts 1 red → 18/18).
+- Sol round 11: (1) generator now re-reads the marker after collecting sources and fails if a
+  concurrent setup-lz swapped revisions; (2) `resolveLocal` lets a user-declared `ad-N_name` local win,
+  mapping to the AD index only for the exporter's own local (undeclared, or the parsed
+  `element(data...availability_domains, N).name`); (3) codegen locked-resource data sources: English
+  plural (`topologies`, `histories`, `addresses`; was a blanket `s`, wrong for ~28 resources on master
+  too) and `user_id` parent for `oci_identity_customer_secret_key`. Generated exporters are git-ignored
+  and rebuilt from codegen, so the generator change is the shipped fix. Test-first (codegen 2 red → 7/7,
+  import 1 red → 15/15, scripts 1 red → 19/19).
+- Sol round 12 (BLOCK, verbatim: scratchpad codex-review12.md). Fixed: unresolved list references
+  (`undefined` entries from refs declared in another file) crashed export after the OCID-list change;
+  now skipped (test-first, import 16/16). Still open, owner to decide whether they block:
+  - LZ provenance A→B→A interleaving of two concurrent setup-lz runs can still mislabel (needs a lock
+    or content hash, not a marker).
+  - `resolveLocal` still maps a declared `ad-N_name` whose value is `element(...)` over a named AD, or
+    contains `availability_domains`, to the index from the local's name.
+  - Locked Customer Secret Key: `user_id` emits the internal model UUID when the user is modeled;
+    default split-identity export locks the key.
+  - Locked Authentication Policy: provider has singular data source without `filter`.
+  Pre-existing on origin/master (not blockers): `setup-lz --latest` mislabel; list-valued locals crash
+  import (`.split()`); locked API Key emits `compartment_id` without `user_id`.
+
 ## Known follow-ups (not blocking, out of scope)
+
 
 - Discovery PLANs have no in-app apply path; drawer says review-only. Needs a designed
   handoff (touches apply authorization, a TRUST-006 non-goal).
@@ -101,3 +137,38 @@ after editing those packages run `npm run compile --workspace=packages/<pkg>` fi
   allow-listing well-known/RFC1918 addresses in the redaction tool and restoring them.
 - Codegen canonical index must stay the Terraform consumer's own path (current scripts).
 - Disk on this Mac is ~2.5 GiB free.
+
+## Connected LZ split — 2026-12-12
+
+The owner selected the split. Full Connected LZ starter work is preserved on
+`feat/OCD-840-connected-lz-starter`; do not change that branch as part of this
+work. The current `main` worktree removes the Connected LZ template, shortcut,
+Connected-LZ-specific OKE overlay additions, the replacement guard (`designerReplaceNeedsConfirmation`,
+`hasDesignNonCanvasWork`, `REPLACEMENT_ACTIVE_FILE`; Connected LZ was its only caller) and related
+tests. These stay on the follow-up branch. Kept on `main`: common-tags modified flag, wizard draft
+hydration, intake auto-layout.
+
+The follow-up branch retains the three round-7 Connected LZ highs: incomplete
+required OKE node pool source/CNI/size fields; an unused OKE version variable after
+reapplying the overlay to a cluster with a literal version; and IAM blueprint
+policies/tag namespace exporting `display_name` instead of required `name`.
+
+The non-Connected-LZ fixes are implemented in this worktree, subject to the generator distinction below. Red logs are
+`/private/tmp/oci-split-red-export.log` and `/private/tmp/oci-split-red-setup.log`.
+The shared Terraform reference renderer now handles external OCIDs; the OCI
+resource generator was rerun. `setup-lz` passes the checked-out SHA to the OE
+source generator. Check the final gate logs and working tree before any handoff.
+
+Local gate results for this split: core/model/export/import compile and React
+`tsc -b` passed; package Vitest passed (React 741, query 24, core 12, import
+10 including the round-trip, export 47, model 101); codegen-cli 5 and scripts 13
+passed. Root-base Pages build passed. Playwright passed 12 with 2 skipped after
+an outside-sandbox retry; sandboxed Chromium failed to register its Mach port.
+The default Pages build passed. Logs use `/private/tmp/oci-split-*`.
+
+The OCID correction lives in the shared runtime renderer called by generated
+resources, rather than in the codegen template. OCI resources were regenerated
+successfully; this distinction remains for review against the requested generator
+change. No commit, push, or PR was made.
+
+2026-12-12 review 8: external OCID reference lists now round-trip, including nested blocks; OE regeneration headers retain the selected SHA. Red/green and gate logs: `/private/tmp/ocd-review8-*.log` and `/private/tmp/ocd-review8-gates/`. React `tsc -b` reports missing `window.ocdAPI`; broad Vitest includes failing vendored LZ tests. Package suites pass; see gate logs for remaining results.

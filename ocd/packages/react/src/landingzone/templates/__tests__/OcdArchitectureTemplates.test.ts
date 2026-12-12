@@ -48,25 +48,6 @@ describe('OcdArchitectureTemplates', () => {
         })
     })
 
-    describe('connected landing zone template', () => {
-        it('starts from a connected hub-and-spoke foundation with platform add-ons', () => {
-            const template = findTemplate('connected-landing-zone')
-            expect(template).toBeDefined()
-            expect(template?.tags).toEqual(expect.arrayContaining(['landing-zone', 'hub-spoke', 'oke', 'observability']))
-
-            const design = template!.build()
-            expect(ociList(design, 'vcn').length).toBeGreaterThanOrEqual(3)
-            expect(ociList(design, 'drg_attachment').length).toBeGreaterThanOrEqual(2)
-            expect(ociList(design, 'oke_cluster')).toHaveLength(1)
-            expect(ociList(design, 'autonomous_database')).toHaveLength(1)
-            expect(ociList(design, 'opsi_database_insight')[0]?.databaseId).toBeTruthy()
-            expect(design.userDefined?.lzOrigin).toBe(true)
-            expect(design.userDefined?.lzOkeNativeEnabled).toBe(true)
-            expect(design.userDefined?.lzObservabilityEnabled).toBe(true)
-            expect(design.userDefined?.lzIamBlueprintEnabled).toBe(true)
-        })
-    })
-
     it('places every subnet inside its VCN CIDR range', () => {
         const toInt = (ip: string) => ip.split('.').reduce((n, o) => n * 256 + Number(o), 0)
         const range = (cidr: string) => {
@@ -94,7 +75,7 @@ describe('OcdArchitectureTemplates', () => {
         }
     })
 
-    it.each(['hub-spoke-network', 'connected-landing-zone'])('%s attaches the hub and every spoke VCN to the DRG with exportable network details', (id) => {
+    it.each(['hub-spoke-network'])('%s attaches the hub and every spoke VCN to the DRG with exportable network details', (id) => {
         const design = findTemplate(id)!.build()
         const vcns = ociList(design, 'vcn')
         const attachments = ociList(design, 'drg_attachment')
@@ -124,8 +105,8 @@ describe('OcdArchitectureTemplates', () => {
         }
     })
 
-    it('round-trips Connected LZ DRG attachment targets through Terraform export and import', () => {
-        const design = findTemplate('connected-landing-zone')!.build()
+    it('round-trips hub-spoke DRG attachment targets through Terraform export and import', () => {
+        const design = findTemplate('hub-spoke-network')!.build()
         const exporter = new OcdTerraformExporter()
         exporter.export(design)
         const reimported = new OcdTerraformImporter().import(exporter.terraform)
@@ -149,16 +130,4 @@ describe('OcdArchitectureTemplates', () => {
         expect(blocks.join('\n')).not.toMatch(/"undefined"/)
     })
 
-    it('exports the Connected LZ OKE cluster and node pool with provider-valid arguments', () => {
-        const exporter = new OcdTerraformExporter()
-        exporter.export(findTemplate('connected-landing-zone')!.build())
-        const blocks = exporter.terraform.split(/(?=resource ")/)
-        const cluster = blocks.find((b) => b.startsWith('resource "oci_containerengine_cluster"'))!
-        const pool = blocks.find((b) => b.startsWith('resource "oci_containerengine_node_pool"'))!
-        expect(cluster).toMatch(/^\s*name\s*=\s*"/m)
-        expect(cluster).not.toMatch(/^\s*display_name\s*=/m)
-        expect(cluster).toMatch(/^\s*kubernetes_version\s*=\s*var\.oke_kubernetes_version/m)
-        expect(pool).toMatch(/^\s*name\s*=\s*"/m)
-        expect(exporter.terraform).toMatch(/variable "oke_kubernetes_version"/)
-    })
 })

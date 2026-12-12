@@ -21,7 +21,7 @@
 */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, cpSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -255,12 +255,18 @@ async function main() {
         }
 
         // Replace the (git-ignored) vendored sources with the pinned upstream gen/.
+        // Stage sources plus their revision marker, then swap the whole directory in one rename
+        // so sources and marker can never come from different revisions.
+        const staging = `${genDir}.staging-${process.pid}`
+        rmSync(staging, { recursive: true, force: true })
+        cpSync(upstreamGen, staging, { recursive: true })
+        writeFileSync(path.join(staging, '.upstream-ref'), `${upstreamSha}\n`, 'utf-8')
         rmSync(genDir, { recursive: true, force: true })
-        cpSync(upstreamGen, genDir, { recursive: true })
+        renameSync(staging, genDir)
         console.log(`[setup-lz] Vendored OE sources into ${path.relative(repoRoot, genDir)}/ (git-ignored)`)
 
         // Regenerate the string map consumed by the wizard.
-        run('node', [path.join(repoRoot, operatingEntitiesSource.setup.generator)])
+        run('node', [path.join(repoRoot, operatingEntitiesSource.setup.generator), '--ref', upstreamSha])
 
         // Protect the populated (OCID-bearing) generated file from accidental commits.
         if (operatingEntitiesSource.setup.skipWorktree) {

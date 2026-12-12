@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync, chmodSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, cpSync, rmSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -69,4 +69,103 @@ test('vendoring uses the existing pin or explicit reviewed SHA without changing 
         assert.equal(readFileSync(f.manifest, 'utf8'), before)
         assert.equal(readFileSync(path.join(f.root, 'generated-marker'), 'utf8'), 'generated')
     }
+})
+
+test('generated header credits the explicitly vendored revision', (t) => {
+    const f = fixture(t)
+    cpSync(new URL('../generate_lz_jsonnet_sources.mjs', import.meta.url), path.join(f.root, 'scripts/generate.mjs'))
+    const git = path.join(f.root, 'bin/git')
+    let source = readFileSync(git, 'utf8').replace('gen/content', 'gen/content.jsonnet')
+    writeFileSync(git, source)
+    const r = f.run('--ref', latest)
+    assert.equal(r.status, 0, r.stderr)
+    const generated = readFileSync(path.join(f.root, 'ocd/packages/react/src/landingzone/oe/OcdLandingZoneJsonnetSources.ts'), 'utf8')
+    assert.match(generated, new RegExp(`upstream: example/oe @ ${latest}`))
+})
+
+test('generated regeneration command preserves the selected revision and content', (t) => {
+    const f = fixture(t)
+    const script = path.join(f.root, 'scripts/generate_lz_jsonnet_sources.mjs')
+    cpSync(new URL('../generate_lz_jsonnet_sources.mjs', import.meta.url), script)
+    cpSync(script, path.join(f.root, 'scripts/generate.mjs'))
+    const git = path.join(f.root, 'bin/git')
+    writeFileSync(git, readFileSync(git, 'utf8').replace('gen/content', 'gen/content.jsonnet'))
+    const r = f.run('--ref', latest)
+    assert.equal(r.status, 0, r.stderr)
+    const output = path.join(f.root, 'ocd/packages/react/src/landingzone/oe/OcdLandingZoneJsonnetSources.ts')
+    const before = readFileSync(output, 'utf8')
+    const command = before.match(/\*\*     node (scripts\/generate_lz_jsonnet_sources\.mjs[^\n]*)/)
+    assert.ok(command)
+    assert.equal(command[1], `scripts/generate_lz_jsonnet_sources.mjs --ref ${latest}`)
+    const rerun = spawnSync(process.execPath, command[1].split(' '), { cwd: f.root, encoding: 'utf8' })
+    assert.equal(rerun.status, 0, rerun.stderr)
+    assert.equal(readFileSync(output, 'utf8'), before)
+})
+
+test('plain regeneration after a selected --ref keeps crediting the vendored revision', (t) => {
+    const f = fixture(t)
+    const script = path.join(f.root, 'scripts/generate_lz_jsonnet_sources.mjs')
+    cpSync(new URL('../generate_lz_jsonnet_sources.mjs', import.meta.url), script)
+    cpSync(script, path.join(f.root, 'scripts/generate.mjs'))
+    const git = path.join(f.root, 'bin/git')
+    writeFileSync(git, readFileSync(git, 'utf8').replace('gen/content', 'gen/content.jsonnet'))
+    assert.equal(f.run('--ref', latest).status, 0)
+    const output = path.join(f.root, 'ocd/packages/react/src/landingzone/oe/OcdLandingZoneJsonnetSources.ts')
+    const before = readFileSync(output, 'utf8')
+    // `npm run generate-lz-jsonnet` invokes the generator without --ref.
+    const plain = spawnSync(process.execPath, [script], { cwd: f.root, encoding: 'utf8' })
+    assert.equal(plain.status, 0, plain.stderr)
+    assert.equal(readFileSync(output, 'utf8'), before)
+    assert.match(before, new RegExp(`upstream: example/oe @ ${latest}`))
+})
+
+test('generator refuses a --ref that differs from the vendored revision', (t) => {
+    const f = fixture(t)
+    const script = path.join(f.root, 'scripts/generate_lz_jsonnet_sources.mjs')
+    cpSync(new URL('../generate_lz_jsonnet_sources.mjs', import.meta.url), script)
+    cpSync(script, path.join(f.root, 'scripts/generate.mjs'))
+    const git = path.join(f.root, 'bin/git')
+    writeFileSync(git, readFileSync(git, 'utf8').replace('gen/content', 'gen/content.jsonnet'))
+    assert.equal(f.run('--ref', latest).status, 0)
+    const wrong = spawnSync(process.execPath, [script, '--ref', pinned], { cwd: f.root, encoding: 'utf8' })
+    assert.notEqual(wrong.status, 0)
+    assert.match(wrong.stderr, /vendored/)
+})
+
+test('generator refuses to label a markerless vendored checkout', (t) => {
+    const f = fixture(t)
+    const script = path.join(f.root, 'scripts/generate_lz_jsonnet_sources.mjs')
+    cpSync(new URL('../generate_lz_jsonnet_sources.mjs', import.meta.url), script)
+    writeFileSync(path.join(f.root, 'ocd/packages/react/src/landingzone/oe/gen/content.jsonnet'), '{}')
+    for (const args of [[], ['--ref', latest]]) {
+        const r = spawnSync(process.execPath, [script, ...args], { cwd: f.root, encoding: 'utf8' })
+        assert.notEqual(r.status, 0, `accepted markerless checkout with args ${args.join(' ')}`)
+        assert.match(r.stderr, /setup-lz/)
+    }
+})
+
+test('vendoring writes the revision marker together with the sources', (t) => {
+    const f = fixture(t)
+    const r = f.run('--ref', latest)
+    assert.equal(r.status, 0, r.stderr)
+    const gen = path.join(f.root, 'ocd/packages/react/src/landingzone/oe/gen')
+    assert.equal(readFileSync(path.join(gen, '.upstream-ref'), 'utf8').trim(), latest)
+    assert.equal(readFileSync(path.join(gen, 'content'), 'utf8'), 'vendored')
+    assert.deepEqual(readdirSync(path.dirname(gen)).filter((n) => n.includes('staging')), [])
+})
+
+test('generator fails when the vendored revision changes while it reads sources', (t) => {
+    const f = fixture(t)
+    const script = path.join(f.root, 'scripts/generate_lz_jsonnet_sources.mjs')
+    cpSync(new URL('../generate_lz_jsonnet_sources.mjs', import.meta.url), script)
+    const gen = path.join(f.root, 'ocd/packages/react/src/landingzone/oe/gen')
+    writeFileSync(path.join(gen, 'content.jsonnet'), '{}')
+    writeFileSync(path.join(gen, '.upstream-ref'), `${pinned}\n`)
+    // Simulate a concurrent setup-lz swap: a preload hook rewrites the marker on first source read.
+    const hook = path.join(f.root, 'swap-hook.cjs')
+    writeFileSync(hook, `const fs = require('node:fs'); const orig = fs.readFileSync; let swapped = false
+fs.readFileSync = function (file, ...rest) { if (!swapped && String(file).endsWith('.jsonnet')) { swapped = true; fs.writeFileSync(${JSON.stringify(path.join(gen, '.upstream-ref'))}, '${latest}\\n') } return orig.call(this, file, ...rest) }; require('node:module').syncBuiltinESMExports()`)
+    const r = spawnSync(process.execPath, ['--require', hook, script], { cwd: f.root, encoding: 'utf8' })
+    assert.notEqual(r.status, 0)
+    assert.match(r.stderr, /changed while/)
 })

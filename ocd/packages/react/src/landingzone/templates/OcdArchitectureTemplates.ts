@@ -24,9 +24,6 @@ import {
     applyCrossTenancyHubSpokeOverlay,
     LZ_CROSSTENANCY_HUBSPOKE_ENABLED_KEY,
 } from '../OcdLzCrossTenancyHubSpoke'
-import { applyIamBlueprintOverlay, LZ_IAM_BLUEPRINT_ENABLED_KEY } from '../OcdLzIamBlueprint'
-import { applyObservabilityOverlay, LZ_OBSERVABILITY_ENABLED_KEY } from '../OcdLzObservability'
-import { applyOkeNativeOverlay, LZ_OKE_NATIVE_ENABLED_KEY } from '../OcdLzOke'
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -544,55 +541,10 @@ function buildCrossTenancyHubSpoke(): OcdDesign {
 }
 
 // ---------------------------------------------------------------------------
-// Template 6 — Connected Landing Zone (LZNG-ready)
-// ---------------------------------------------------------------------------
-
-/**
- * A low-effort, editable starting point for a real environment: the hub/spoke
- * foundation is already connected through DRG attachments, while the existing
- * LZ overlays add a production OKE footprint, database observability, and an
- * IAM/governance baseline. It deliberately stays in one tenancy; the separate
- * Cross-Tenancy template remains the explicit choice for an RPC topology.
- */
-function buildConnectedLandingZone(): OcdDesign {
-    const design = buildHubSpoke()
-    design.metadata.title = 'Connected Landing Zone'
-
-    const spokeA = design.model.oci.resources.vcn?.find((resource) => resource.displayName === 'Spoke-A VCN')
-    const spokeASubnet = design.model.oci.resources.subnet?.find((resource) => resource.displayName === 'Spoke-A App Subnet')
-    if (spokeA && spokeASubnet) {
-        const database = OciModelResources.OciAutonomousDatabase.newResource()
-        database.displayName = 'Production Autonomous Database'
-        database.dbName = 'PRODAPP'
-        database.compartmentId = spokeA.compartmentId
-        database.subnetId = spokeASubnet.id
-        push(design, 'autonomous_database', database)
-    }
-
-    design.userDefined = {
-        ...(design.userDefined ?? {}),
-        lzOrigin: true,
-        [LZ_OBSERVABILITY_ENABLED_KEY]: true,
-        [LZ_OKE_NATIVE_ENABLED_KEY]: true,
-        [LZ_IAM_BLUEPRINT_ENABLED_KEY]: true,
-    }
-
-    return applyIamBlueprintOverlay(applyObservabilityOverlay(applyOkeNativeOverlay(design)))
-}
-
-// ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
 
 export const ocdArchitectureTemplates: readonly OcdArchitectureTemplate[] = [
-    {
-        id: 'connected-landing-zone',
-        title: 'Connected Landing Zone',
-        description:
-            'One-click, LZNG-ready foundation: a connected hub-and-spoke network with DRG attachments, a production database, OKE-native platform resources, database observability, and IAM/governance controls. Open it, then refine or extend it on the canvas.',
-        tags: ['landing-zone', 'hub-spoke', 'drg', 'oke', 'observability', 'iam', 'governance'],
-        build: buildConnectedLandingZone,
-    },
     {
         id: 'hub-spoke-network',
         title: 'Hub-and-Spoke Network',

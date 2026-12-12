@@ -73,14 +73,6 @@ const SUBNET_CIDR: Partial<Record<OkeRole, string>> = {
     lb_subnet: '10.0.2.0/27',
 }
 
-const OKE_KUBERNETES_VERSION_VAR = 'oke_kubernetes_version'
-
-function ensureOkeKubernetesVersionVariable(design: OcdDesign): void {
-    const vars = design.model.oci.vars ?? (design.model.oci.vars = [])
-    if (vars.some((v) => v.name === OKE_KUBERNETES_VERSION_VAR)) return
-    vars.push({ key: OKE_KUBERNETES_VERSION_VAR, name: OKE_KUBERNETES_VERSION_VAR, default: '', description: 'Kubernetes version for the OKE cluster (for example a currently supported v1.x release).' })
-}
-
 /** Shared find/upsert machinery bound to this overlay's role key + specs. */
 const overlay = createOverlayContext(OKE_ROLE_KEY, ROLE_SPECS, 'always')
 
@@ -126,18 +118,9 @@ export function applyOkeNativeOverlay(design: OcdDesign): OcdDesign {
     const cluster = upsertRole(next, ROLE_SPECS.find((s) => s.role === 'cluster')!, compartmentId)
     cluster.vcnId = vcnId
     cluster.type = 'ENHANCED'
-    // kubernetes_version is required and changes often: export it as a declared
-    // variable the operator sets, rather than an empty or stale literal.
-    if (!cluster.kubernetesVersion) cluster.kubernetesVersion = `var.${OKE_KUBERNETES_VERSION_VAR}`
-    if (cluster.kubernetesVersion === `var.${OKE_KUBERNETES_VERSION_VAR}`) ensureOkeKubernetesVersionVariable(next)
-    cluster.endpointConfig = { ...(cluster.endpointConfig as object), subnetId: subnetByRole.api_subnet?.id }
 
     // Node pool: workers in the node subnet (pod subnet drives VCN-native CNI).
     const nodePool = upsertRole(next, ROLE_SPECS.find((s) => s.role === 'node_pool')!, compartmentId)
-    if (!nodePool.nodeShape) {
-        nodePool.nodeShape = 'VM.Standard.E5.Flex'
-        nodePool.nodeShapeConfig = { ocpus: 1, memoryInGbs: 8 }
-    }
     nodePool.clusterId = cluster.id
     nodePool.subnetIds = [subnetByRole.node_subnet?.id ?? '']
 

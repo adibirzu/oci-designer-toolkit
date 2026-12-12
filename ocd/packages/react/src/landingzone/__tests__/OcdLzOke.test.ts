@@ -81,22 +81,6 @@ describe('OcdLzOke', () => {
         expect(nodePool?.clusterId).toBe(cluster?.id)
     })
 
-    it('wires a provisionable endpoint and node shape', () => {
-        const result = applyOkeNativeOverlay(makeDesign(true))
-        const cluster = findOkeResource(result, 'cluster')!
-        const pool = findOkeResource(result, 'node_pool')!
-        expect((cluster.endpointConfig as { subnetId: string }).subnetId).toBe(findOkeResource(result, 'api_subnet')?.id)
-        expect(pool.nodeShape).toBe('VM.Standard.E5.Flex')
-        expect(pool.nodeShapeConfig).toMatchObject({ ocpus: 1, memoryInGbs: 8 })
-    })
-
-    it('does not introduce a version variable for an already versioned cluster', () => {
-        const once = applyOkeNativeOverlay(makeDesign(true))
-        findOkeResource(once, 'cluster')!.kubernetesVersion = 'v1.30.1'
-        once.model.oci.vars = []
-        expect(applyOkeNativeOverlay(once).model.oci.vars).toEqual([])
-    })
-
     it('wires the key to the vault and emits Workload Identity DG + policy', () => {
         const result = applyOkeNativeOverlay(makeDesign(true))
         const vault = findOkeResource(result, 'vault')
