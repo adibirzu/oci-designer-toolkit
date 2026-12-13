@@ -149,23 +149,20 @@ interface WizardProviderProps {
 }
 
 export function WizardProvider({ children, seed = null }: WizardProviderProps): JSX.Element {
-    // Seed (when present) initialises synchronously so WizardBody's step state
-    // picks it up on first render; the persist effect below then writes it into
-    // the draft so a subsequent reload restores it via the normal path.
-    const [state, dispatch] = useReducer(reducer, undefined, () => seed ?? defaultWizardState())
-    const [anchorRequest, internalSetAnchorRequest] = useState<AnchorRequest | null>(null)
-
-    // Hydrate from localStorage on mount — skipped when seeded so the explicit
-    // edit-this-design config is not clobbered by a stale persisted draft.
-    useEffect(() => {
-        if (seed) return
+    const [state, dispatch] = useReducer(reducer, undefined, () => {
+        if (seed) return seed
         try {
-            const raw = window.localStorage.getItem(STORAGE_KEY)
-            if (raw) dispatch({ type: 'HYDRATE', payload: JSON.parse(raw) as WizardState })
+            const raw = getLocalStorage()?.getItem(STORAGE_KEY)
+            if (raw) {
+                const saved = JSON.parse(raw) as WizardState
+                if (saved && typeof saved.data === 'object' && saved.data !== null) return saved
+            }
         } catch {
-            /* ignore parse failure */
+            /* ignore invalid or unavailable storage */
         }
-    }, [seed])
+        return defaultWizardState()
+    })
+    const [anchorRequest, internalSetAnchorRequest] = useState<AnchorRequest | null>(null)
 
     // Persist every state change.
     useEffect(() => {

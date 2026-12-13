@@ -1,0 +1,2618 @@
+{
+  "description": "Provider resource types absent from the curated resourceMap. Scores are binary service-family heuristics, not measured demand or admission decisions.",
+  "schema": "ocd/packages/codegen-cli/schema/oci/tf-schema.json",
+  "map": "ocd/packages/codegen/src/importer/data/OciResourceMap.ts",
+  "ranking": {
+    "order": [
+      "discovery",
+      "importExport",
+      "dependency",
+      "type"
+    ],
+    "direction": "Scores descending; type ascending by Unicode code point.",
+    "families": {
+      "discovery": [
+        "core",
+        "identity",
+        "identity_domains",
+        "organizations",
+        "security",
+        "cloud_guard",
+        "logging",
+        "monitoring"
+      ],
+      "importExport": [
+        "core",
+        "identity",
+        "containerengine",
+        "database",
+        "load_balancer",
+        "network_load_balancer",
+        "objectstorage",
+        "file_storage",
+        "dns"
+      ],
+      "dependency": [
+        "core",
+        "identity",
+        "identity_domains",
+        "kms",
+        "vault",
+        "objectstorage"
+      ]
+    }
+  },
+  "providerResourceCount": 727,
+  "mappedProviderResourceCount": 299,
+  "gapCount": 428,
+  "gaps": [
+    {
+      "type": "oci_core_app_catalog_listing_resource_version_agreement",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_app_catalog_subscription",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_compute_capacity_report",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_compute_image_capability_schema",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_default_dhcp_options",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_default_route_table",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_default_security_list",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_drg_attachment_management",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_drg_attachments_list",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_instance_maintenance_event",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_instance_pool_instance",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_ipsec_connection_tunnel_management",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_listing_resource_version_agreement",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_public_ip_pool_capacity",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_shape_management",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_core_virtual_network",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_data_plane_generate_scoped_access_token",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_db_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domain_replication_to_region",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_account_recovery_setting",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_api_key",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_app",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_app_role",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_approval_workflow",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_approval_workflow_assignment",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_approval_workflow_step",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_auth_token",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_authentication_factor_setting",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_cloud_gate",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_cloud_gate_mapping",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_cloud_gate_server",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_condition",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_customer_secret_key",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_dynamic_resource_group",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_grant",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_group",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_identity_propagation_trust",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_identity_provider",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_identity_setting",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_kmsi_setting",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_api_key",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_auth_token",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_customer_secret_key",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_oauth2client_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_request",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_smtp_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_support_account",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_my_user_db_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_network_perimeter",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_notification_setting",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_oauth2client_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_oauth_client_certificate",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_oauth_partner_certificate",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_password_policy",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_policy",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_rule",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_security_question",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_security_question_setting",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_self_registration_profile",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_setting",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_smtp_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_social_identity_provider",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_user",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_domains_user_db_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_identity_provider",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_idp_group_mapping",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_import_standard_tags_management",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_smtp_credential",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_tag_default",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_ui_password",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_identity_user_capabilities_management",
+      "discovery": 1,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_cloud_guard_adhoc_query",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_cloud_guard_data_mask_rule",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_cloud_guard_data_source",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_cloud_guard_saved_query",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_cloud_guard_security_recipe",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_cloud_guard_security_zone",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_cloud_guard_wlp_agent",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_logging_log_saved_search",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_monitoring_alarm_suppression",
+      "discovery": 1,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_objectstorage_namespace_metadata",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 1
+    },
+    {
+      "type": "oci_containerengine_cluster_complete_credential_rotation_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_containerengine_cluster_start_credential_rotation_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_containerengine_cluster_workload_mapping",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_application_vip",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_container_database_dataguard_association",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_container_database_dataguard_association_operation",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_container_database_dataguard_role_change",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_database_instance_wallet_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_database_regional_wallet_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_database_saas_admin_user",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_database_software_image",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_database_wallet",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_exadata_infrastructure",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_vm_cluster_ords_certificate_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_autonomous_vm_cluster_ssl_certificate_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_backup_cancel_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_backup_destination",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_cloud_autonomous_vm_cluster",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_cloud_database_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_cloud_vm_cluster",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_cloud_vm_cluster_iorm_config",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_database",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_database_upgrade",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_db_node",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_db_node_console_connection",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_db_node_console_history",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_db_systems_upgrade",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_exadata_infrastructure_compute",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_exadata_infrastructure_storage",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_exadata_iorm_config",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_exascale_db_storage_vault",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_container_database",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_container_database_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_database_connector",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_non_container_database",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_non_container_database_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_non_container_database_operations_insights_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_pluggable_database",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_pluggable_database_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_external_pluggable_database_operations_insights_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_externalcontainerdatabases_stack_monitoring",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_externalnoncontainerdatabases_stack_monitoring",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_externalpluggabledatabases_stack_monitoring",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_maintenance_run",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_autonomous_database_autonomous_database_dbm_features_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_database_dbm_features_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_asm",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_asm_instance",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_cluster",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_cluster_instance",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_db_home",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_db_node",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_db_system_database_managements_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_db_system_discovery",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_db_system_stack_monitorings_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_exadata_infrastructure",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_exadata_infrastructure_exadata_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_exadata_storage_connector",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_exadata_storage_grid",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_exadata_storage_server",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_external_listener",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_externalcontainerdatabase_external_container_dbm_features_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_externalnoncontainerdatabase_external_non_container_dbm_features_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_externalpluggabledatabase_external_pluggable_dbm_features_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_managed_database",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_managed_databases_change_database_parameter",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_managed_databases_reset_database_parameter",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_named_credential",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_management_pluggabledatabase_pluggable_database_dbm_features_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_migration",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_oneoff_patch",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_pluggable_database_pluggabledatabasemanagements_management",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_pluggable_databases_local_clone",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_pluggable_databases_remote_clone",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_tools_database_tools_connection",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_tools_database_tools_private_endpoint",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_vm_cluster_add_virtual_machine",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_vm_cluster_network",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_database_vm_cluster_remove_virtual_machine",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dns_action_create_zone_from_zone_file",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_file_storage_outbound_connector",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_load_balancer_backendset",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_load_balancer_load_balancer_routing_policy",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_load_balancer_ssl_cipher_suite",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_load_balancer_backend",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_load_balancer_network_load_balancers_backend_sets_unified",
+      "discovery": 0,
+      "importExport": 1,
+      "dependency": 0
+    },
+    {
+      "type": "oci_kms_ekms_private_endpoint",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 1
+    },
+    {
+      "type": "oci_kms_encrypted_data",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 1
+    },
+    {
+      "type": "oci_kms_generated_key",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 1
+    },
+    {
+      "type": "oci_kms_sign",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 1
+    },
+    {
+      "type": "oci_kms_vault_replication",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 1
+    },
+    {
+      "type": "oci_kms_verify",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 1
+    },
+    {
+      "type": "oci_announcements_service_announcement_subscriptions_actions_change_compartment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_apigateway_subscriber",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_apm_config_config",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_apm_synthetics_dedicated_vantage_point",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_apm_synthetics_on_premise_vantage_point",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_apm_synthetics_on_premise_vantage_point_worker",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_apm_synthetics_script",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_appmgmt_control_monitor_plugin_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_artifacts_container_image_signature",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_bds_auto_scaling_configuration",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_bds_bds_instance_api_key",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_bds_bds_instance_metastore_config",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_bds_bds_instance_operation_certificate_managements_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_bds_bds_instance_os_patch_action",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_bds_bds_instance_patch_action",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_blockchain_osn",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_blockchain_peer",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_capacity_management_occ_availability_catalog",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_capacity_management_occ_capacity_request",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_cluster_placement_groups_cluster_placement_group",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_compute_cloud_at_customer_ccc_infrastructure",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_compute_cloud_at_customer_ccc_upgrade_schedule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_add_sdm_columns",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_alert",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_alert_policy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_alert_policy_rule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_audit_archive_retrieval",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_audit_policy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_audit_policy_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_audit_profile",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_audit_profile_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_audit_trail",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_audit_trail_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_calculate_audit_volume_available",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_calculate_audit_volume_collected",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_compare_security_assessment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_compare_user_assessment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_data_safe_configuration",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_data_safe_private_endpoint",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_database_security_config",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_database_security_config_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_discovery_job",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_discovery_jobs_result",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_library_masking_format",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_mask_data",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_masking_policies_apply_difference_to_masking_columns",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_masking_policies_masking_column",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_masking_policy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_masking_policy_health_report_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_masking_report_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_on_prem_connector",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_report",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_report_definition",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sdm_masking_policy_difference",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_security_policy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_security_policy_deployment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_security_policy_deployment_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_security_policy_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sensitive_data_model",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sensitive_data_models_apply_discovery_job_results",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sensitive_data_models_sensitive_column",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sensitive_type",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_set_security_assessment_baseline",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_set_security_assessment_baseline_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_set_user_assessment_baseline",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_set_user_assessment_baseline_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sql_collection",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sql_firewall_policy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_sql_firewall_policy_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_target_alert_policy_association",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_target_database_peer_target_database",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_unset_security_assessment_baseline",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_unset_security_assessment_baseline_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_unset_user_assessment_baseline",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_data_safe_unset_user_assessment_baseline_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datacatalog_catalog_private_endpoint",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datacatalog_connection",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datacatalog_metastore",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataflow_invoke_run",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataflow_pool",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataflow_private_endpoint",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataflow_run_statement",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataflow_sql_endpoint",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_application",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_application_patch",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_application_schedule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_application_task_schedule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_export_request",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_folder",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_import_request",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_project",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_dataintegration_workspace_task",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datascience_job_run",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datascience_model_artifact_export",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datascience_model_artifact_import",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datascience_model_provenance",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datascience_model_version_set",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datascience_pipeline_run",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_datascience_private_endpoint",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_delegate_access_control_delegation_control",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_delegate_access_control_delegation_subscription",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_demand_signal_occ_demand_signal",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_desktops_desktop_pool",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_build_pipeline_stage",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_build_run",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_deploy_artifact",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_project_repository_setting",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_repository_mirror",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_repository_protected_branch_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_repository_ref",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_devops_repository_setting",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_disaster_recovery_dr_plan_execution",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_email_email_return_path",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_email_suppression",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_functions_invoke_function",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_fusion_apps_fusion_environment_admin_user",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_fusion_apps_fusion_environment_data_masking_activity",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_fusion_apps_fusion_environment_family",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_fusion_apps_fusion_environment_refresh_activity",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_fusion_apps_fusion_environment_service_attachment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_generative_ai_model",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_generic_artifacts_content_artifact_by_path",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_golden_gate_connection_assignment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_golden_gate_database_registration",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_golden_gate_deployment_backup",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_golden_gate_deployment_certificate",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_integration_private_endpoint_outbound_connection",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_jms_fleet_advanced_feature_configuration",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_jms_java_downloads_java_download_report",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_jms_java_downloads_java_download_token",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_jms_java_downloads_java_license_acceptance_record",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_jms_jms_plugin",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_load_balancer",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_log_analytics_import_custom_content",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_log_analytics_preferences_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_log_analytics_resource_categories_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_log_analytics_unprocessed_data_bucket_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_namespace",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_namespace_ingest_time_rule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_namespace_ingest_time_rules_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_log_analytics_namespace_scheduled_task",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_management_agent_management_agent_data_source",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_management_dashboard_management_dashboards_import",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_marketplace_accepted_agreement",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_marketplace_listing_package_agreement",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_marketplace_publication",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_media_services_media_asset",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_media_services_media_workflow",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_media_services_media_workflow_configuration",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_media_services_media_workflow_job",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_media_services_stream_cdn_config",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_media_services_stream_distribution_channel",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_media_services_stream_packaging_config",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_metering_computation_custom_table",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_metering_computation_query",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_metering_computation_schedule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_metering_computation_usage",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_metering_computation_usage_carbon_emission",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_metering_computation_usage_carbon_emissions_query",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_metering_computation_usage_statement_email_recipients_group",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_address_list",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_application",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_application_group",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_decryption_profile",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_decryption_rule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_mapped_secret",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_security_rule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_service",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_service_list",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_tunnel_inspection_rule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_network_firewall_network_firewall_policy_url_list",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_oce_oce_instance",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_ocvp_cluster",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_ocvp_esxi_host",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_oda_oda_private_endpoint",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_oda_oda_private_endpoint_attachment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_oda_oda_private_endpoint_scan_proxy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opa_opa_instance",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_operator_access_control_operator_control",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_operator_access_control_operator_control_assignment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opsi_awr_hub_source",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opsi_awr_hub_source_awrhubsources_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opsi_enterprise_manager_bridge",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opsi_news_report",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opsi_operations_insights_warehouse_download_warehouse_wallet",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opsi_operations_insights_warehouse_rotate_warehouse_wallet",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_opsi_operations_insights_warehouse_user",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_optimizer_enrollment_status",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_optimizer_recommendation",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_optimizer_resource_action",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_event",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_lifecycle_environment",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_lifecycle_stage_attach_managed_instances_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_lifecycle_stage_detach_managed_instances_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_lifecycle_stage_promote_software_source_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_attach_profile_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_detach_profile_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_attach_managed_instances_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_attach_software_sources_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_detach_managed_instances_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_detach_software_sources_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_install_packages_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_install_windows_updates_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_manage_module_streams_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_remove_packages_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_group_update_all_packages_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_install_windows_updates_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_managed_instance_update_packages_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_management_station",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_management_station_mirror_synchronize_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_management_station_refresh_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_management_station_synchronize_mirrors_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_profile",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_scheduled_job",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_software_source",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_software_source_add_packages_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_os_management_hub_software_source_change_availability_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_osmanagement_managed_instance",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_osmanagement_managed_instance_group",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_osmanagement_managed_instance_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_osmanagement_software_source",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_osp_gateway_address_action_verification",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_osp_gateway_subscription",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_psql_backup",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_psql_configuration",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_recovery_protected_database",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_recovery_protection_policy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_recovery_recovery_service_subnet",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_service_catalog_private_application",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_service_catalog_service_catalog_association",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_service_mesh_access_policy",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_service_mesh_ingress_gateway",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_service_mesh_ingress_gateway_route_table",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_service_mesh_virtual_service_route_table",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_baselineable_metric",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_metric_extension",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_metric_extension_metric_extension_on_given_resources_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_metric_extensions_test_management",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_monitored_resources_associate_monitored_resource",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_monitored_resources_list_member",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_monitored_resources_search",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_monitored_resources_search_association",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_stack_monitoring_process_set",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_usage_proxy_subscription_redeemable_user",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_vbs_inst_vbs_instance",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_vn_monitoring_path_analysi",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_vn_monitoring_path_analyzer_test",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_waas_address_list",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_waas_certificate",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_waas_custom_protection_rule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_waas_http_redirect",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_waas_protection_rule",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    },
+    {
+      "type": "oci_waas_purge_cache",
+      "discovery": 0,
+      "importExport": 0,
+      "dependency": 0
+    }
+  ]
+}

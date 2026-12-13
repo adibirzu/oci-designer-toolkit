@@ -5,7 +5,17 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist'] },
+  { ignores: [
+    'dist/**',
+    'src/components/**/generated/**',
+    'src/data/OcdSvgCssData.ts',
+    'src/data/OcdOciStencils.ts',
+    'src/data/OcdBuildDetails.ts',
+    'src/data/OcdDefaultCache.ts',
+    'src/data/OciPriceListSnapshot.ts',
+    'src/landingzone/OcdLzSources.json',
+    'src/landingzone/wasm/wasmExec.ts',
+  ] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

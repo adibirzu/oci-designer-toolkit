@@ -61,3 +61,9 @@ describe('OcdIntegrationRegistry', () => {
         expect(integrations.find((integration) => integration.id === 'openai-compatible-architect')?.status).toBe('configured')
     })
 })
+
+it('points the Landing Zone integration to the canonical upstream studio', () => {
+    const integration = ocdIntegrations.find((item) => item.id === 'landing-zone-next-gen')
+    expect(integration?.sourceKey).toBe('operating-entities')
+    expect(integration?.actions).toContainEqual(expect.objectContaining({ kind: 'external-link', href: 'https://oci-landing-zones.github.io/oci-landing-zone-operating-entities/' }))
+})

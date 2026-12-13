@@ -5,6 +5,9 @@
 
 import { describe, expect, it } from 'vitest'
 import { OcdDesign } from '@ocd/model'
+import { OcdTerraformExporter } from '@ocd/export'
+import { OcdTerraformImporter } from '@ocd/import'
+import { applyCrossTenancyHubSpokeOverlay, LZ_CROSSTENANCY_HUBSPOKE_ENABLED_KEY } from '../../OcdLzCrossTenancyHubSpoke'
 import { findTemplate, ocdArchitectureTemplates } from '../OcdArchitectureTemplates'
 
 function ociList(design: OcdDesign, key: string): Record<string, unknown>[] {
@@ -44,4 +47,87 @@ describe('OcdArchitectureTemplates', () => {
             expect(peerTenancies).toContain('<hub-tenancy-ocid>')
         })
     })
+
+    it('places every subnet inside its VCN CIDR range', () => {
+        const toInt = (ip: string) => ip.split('.').reduce((n, o) => n * 256 + Number(o), 0)
+        const range = (cidr: string) => {
+            const [ip, bits] = cidr.split('/')
+            const size = 2 ** (32 - Number(bits))
+            const start = Math.floor(toInt(ip) / size) * size
+            return { start, end: start + size - 1, aligned: toInt(ip) === start }
+        }
+        for (const template of ocdArchitectureTemplates) {
+            const design = template.build()
+            const vcns = ociList(design, 'vcn')
+            for (const subnet of ociList(design, 'subnet')) {
+                const vcn = vcns.find((v) => v.id === subnet.vcnId)
+                if (!vcn || !subnet.cidrBlock) continue
+                const s = range(String(subnet.cidrBlock))
+                const ok = (vcn.cidrBlocks as string[]).some((c) => { const v = range(c); return v.aligned && s.start >= v.start && s.end <= v.end })
+                expect(ok, `${template.id}: ${subnet.displayName} ${subnet.cidrBlock} not in ${vcn.cidrBlocks}`).toBe(true)
+            }
+            const subnets = ociList(design, 'subnet').filter((s) => s.cidrBlock)
+            subnets.forEach((a, i) => subnets.slice(i + 1).forEach((b) => {
+                if (a.vcnId !== b.vcnId) return
+                const x = range(String(a.cidrBlock)), y = range(String(b.cidrBlock))
+                expect(x.end < y.start || y.end < x.start, `${template.id}: ${a.displayName} ${a.cidrBlock} overlaps ${b.displayName} ${b.cidrBlock}`).toBe(true)
+            }))
+        }
+    })
+
+    it.each(['hub-spoke-network'])('%s attaches the hub and every spoke VCN to the DRG with exportable network details', (id) => {
+        const design = findTemplate(id)!.build()
+        const vcns = ociList(design, 'vcn')
+        const attachments = ociList(design, 'drg_attachment')
+        const exporter = new OcdTerraformExporter()
+        exporter.export(design)
+        const blocks = exporter.terraform.split(/(?=resource ")/)
+        for (const vcn of vcns.filter((v) => /^(Hub|Spoke-[AB]) VCN$/.test(String(v.displayName)))) {
+            const attachment = attachments.find((a) => (a.networkDetails as { ids?: string[] })?.ids?.includes(String(vcn.id)))
+            expect(attachment, `${vcn.displayName} attachment`).toBeDefined()
+            expect((attachment!.networkDetails as { type: string }).type).toBe('VCN')
+            const hcl = blocks.find((block) => block.startsWith('resource "oci_core_drg_attachment"') && block.includes(String(attachment!.displayName)))
+            expect(hcl, `${attachment!.displayName} HCL`).toBeDefined()
+            expect(hcl).toMatch(/network_details\s*{/)
+            expect(hcl).toMatch(/type\s*=\s*"VCN"/)
+            // OCI provider: network_details.id is the input; ids is computed-only.
+            expect(hcl).toMatch(/\bid\s*=\s*local\.\w+_id/)
+            expect(hcl).not.toMatch(/\bids\s*=/)
+            // Computed-only provider attributes must not be assigned.
+            expect(hcl).not.toMatch(/^\s*(compartment_id|is_cross_tenancy|transport_only_mode)\s*=/m)
+        }
+    })
+
+    it('gives every template resource a unique Terraform address', () => {
+        for (const template of ocdArchitectureTemplates) {
+            const names = Object.values(template.build().model.oci.resources).flat().map((r) => (r as { terraformResourceName: string }).terraformResourceName)
+            expect(new Set(names).size, template.id).toBe(names.length)
+        }
+    })
+
+    it('round-trips hub-spoke DRG attachment targets through Terraform export and import', () => {
+        const design = findTemplate('hub-spoke-network')!.build()
+        const exporter = new OcdTerraformExporter()
+        exporter.export(design)
+        const reimported = new OcdTerraformImporter().import(exporter.terraform)
+        const vcnByName = new Map(ociList(reimported, 'vcn').map((v) => [v.displayName, v.id]))
+        const targets = ociList(reimported, 'drg_attachment').map((a) => ({ name: a.displayName, ids: (a.networkDetails as { ids?: string[] })?.ids }))
+        expect(targets).toHaveLength(3)
+        expect(targets.find((t) => t.name === 'Hub DRG Attachment')?.ids).toEqual([vcnByName.get('Hub VCN')])
+        expect(targets.find((t) => t.name === 'Spoke-A DRG Attachment')?.ids).toEqual([vcnByName.get('Spoke-A VCN')])
+    })
+
+    it('exports external VCN targets and cross-tenancy attachments with a valid type', () => {
+        const design = findTemplate('hub-spoke-network')!.build()
+        const external = ociList(design, 'drg_attachment')[0] as { networkDetails: { ids: string[] } }
+        external.networkDetails.ids = ['<EXTERNAL_VCN_OCID>']
+        design.userDefined = { ...(design.userDefined ?? {}), lzOrigin: true, [LZ_CROSSTENANCY_HUBSPOKE_ENABLED_KEY]: true }
+        const exporter = new OcdTerraformExporter()
+        exporter.export(applyCrossTenancyHubSpokeOverlay(design))
+        const blocks = exporter.terraform.split(/(?=resource ")/).filter((b) => b.startsWith('resource "oci_core_drg_attachment"'))
+        expect(blocks.join('\n')).toMatch(/^\s*id\s*=\s*"<EXTERNAL_VCN_OCID>"/m)
+        blocks.forEach((block) => expect(block).toMatch(/type\s*=\s*"VCN"/))
+        expect(blocks.join('\n')).not.toMatch(/"undefined"/)
+    })
+
 })

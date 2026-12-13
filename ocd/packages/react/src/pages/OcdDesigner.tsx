@@ -11,27 +11,24 @@ import OcdCanvas from '../components/OcdCanvas'
 import OcdCanvasLayers from '../components/OcdCanvasLayers'
 import OcdCanvasPages from '../components/OcdCanvasPages'
 import OcdDocument from '../components/OcdDocument'
-import { importFromDrawio, importFromLandingZoneFiles, importFromTerraform, loadDesign } from '../components/Menu'
+import GuidedIntakeDialog from '../intake/GuidedIntakeDialog'
+import { IntakeSource } from '../intake/GuidedIntake'
 import { CanvasProps } from '../types/ReactComponentProperties'
 import { ConsolePageProps, ConsoleToolbarProps } from '../types/Console'
 import { DragData, newDragData } from '../types/DragData'
 import { OcdConsoleConfig } from '../components/OcdConsoleConfiguration'
 import { autoLayoutOptions } from '../data/OcdAutoLayoutOptions'
 import { ActiveFileContext } from './OcdConsole'
+import {
+    clampDesignerCommandCenterPosition,
+    DesignerActionTone,
+    DesignerCommandCenterActionId,
+    DesignerCommandCenterPosition,
+    getDesignerCommandCenterActionMetadata,
+    getDesignerCommandCenterMode,
+} from './OcdDesignerCommandCenter'
 
-type DesignerActionTone = 'primary' | 'standard'
 type OcdDisplayPage = OcdConsoleConfig['config']['displayPage']
-interface DesignerCommandCenterPosition {
-    readonly x: number
-    readonly y: number
-}
-interface DesignerCommandCenterBounds {
-    readonly containerWidth: number
-    readonly containerHeight: number
-    readonly panelWidth: number
-    readonly panelHeight: number
-    readonly padding?: number
-}
 interface DesignerCommandCenterDrag {
     readonly startClientX: number
     readonly startClientY: number
@@ -56,101 +53,6 @@ interface DesignerAction {
     readonly onClick: () => void
 }
 
-export const getDesignerCommandCenterMode = (coordsCount: number): 'empty' | 'compact' => coordsCount === 0 ? 'empty' : 'compact'
-
-export type DesignerCommandCenterActionId =
-    | 'landing-zone'
-    | 'ai-architect'
-    | 'terraform'
-    | 'lz-json'
-    | 'open'
-    | 'drawio'
-    | 'template'
-    | 'discovery'
-    | 'palette'
-
-export interface DesignerCommandCenterActionMetadata {
-    readonly id: DesignerCommandCenterActionId
-    readonly label: string
-    readonly icon: string
-    readonly title: string
-    readonly tone?: DesignerActionTone
-}
-
-export const getDesignerCommandCenterActionMetadata = (): DesignerCommandCenterActionMetadata[] => [
-    {
-        id: 'landing-zone',
-        label: 'Build from Landing Zone',
-        icon: 'LZ',
-        title: 'Open Landing Zone Next-Gen',
-        tone: 'primary',
-    },
-    {
-        id: 'ai-architect',
-        label: 'AI Architect',
-        icon: 'AI',
-        title: 'Open AI Architect',
-        tone: 'primary',
-    },
-    {
-        id: 'terraform',
-        label: 'Import Terraform',
-        icon: 'TF',
-        title: 'Import Terraform into the Designer',
-    },
-    {
-        id: 'lz-json',
-        label: 'Import LZ JSON',
-        icon: 'JS',
-        title: 'Import generated Landing Zone JSON files',
-    },
-    {
-        id: 'open',
-        label: 'Open Design',
-        icon: 'OP',
-        title: 'Open an OCD design file',
-    },
-    {
-        id: 'drawio',
-        label: 'Import draw.io',
-        icon: 'DI',
-        title: 'Import an uncompressed draw.io diagram',
-    },
-    {
-        id: 'template',
-        label: 'Use Template',
-        icon: 'TP',
-        title: 'Open architecture templates',
-    },
-    {
-        id: 'discovery',
-        label: 'Discovery',
-        icon: 'DS',
-        title: 'Open OCI Discovery',
-    },
-    {
-        id: 'palette',
-        label: 'Add Manually',
-        icon: 'AD',
-        title: 'Show the resource palette',
-    },
-]
-
-const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max)
-
-export const clampDesignerCommandCenterPosition = (
-    position: DesignerCommandCenterPosition,
-    bounds: DesignerCommandCenterBounds,
-): DesignerCommandCenterPosition => {
-    const padding = bounds.padding ?? 8
-    const maxX = Math.max(padding, bounds.containerWidth - bounds.panelWidth - padding)
-    const maxY = Math.max(padding, bounds.containerHeight - bounds.panelHeight - padding)
-    return {
-        x: clamp(position.x, padding, maxX),
-        y: clamp(position.y, padding, maxY),
-    }
-}
-
 const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocument, setOcdDocument }: ConsolePageProps): JSX.Element => {
     const { setActiveFile } = useContext(ActiveFileContext)
     const panelRef = useRef<HTMLElement | null>(null)
@@ -158,6 +60,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
     const [position, setPosition] = useState<DesignerCommandCenterPosition | null>(null)
     const [collapsed, setCollapsed] = useState(false)
     const [dragging, setDragging] = useState(false)
+    const [intakeSource, setIntakeSource] = useState<IntakeSource | null>(null)
     const resourceCount = ocdDocument.getResources().length
     const resourceCountLabel = `${resourceCount} ${resourceCount === 1 ? 'resource' : 'resources'}`
     const coordsCount = ocdDocument.getActivePage().coords.length
@@ -182,10 +85,10 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         const handlers: Record<DesignerCommandCenterActionId, () => void> = {
             'landing-zone': () => openPage('landingzone'),
             'ai-architect': () => openPage('agent'),
-            terraform: () => { void importFromTerraform(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile) },
-            'lz-json': () => { void importFromLandingZoneFiles(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig) },
-            open: () => { void loadDesign('', setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, setActiveFile) },
-            drawio: () => { void importFromDrawio(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig) },
+            terraform: () => setIntakeSource('terraform'),
+            'lz-json': () => setIntakeSource('lz'),
+            open: () => setIntakeSource('design'),
+            drawio: () => setIntakeSource('drawio'),
             template: openTemplateGallery,
             discovery: () => openPage('discovery'),
             palette: showResourcePalette,
@@ -195,7 +98,9 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
             onClick: handlers[action.id],
         }))
     }, [ocdConsoleConfig, ocdDocument, setActiveFile, setOcdConsoleConfig, setOcdDocument])
-    const visibleActions = emptyCanvas ? actions : actions.filter((action) => action.id !== 'palette')
+    const visibleActions = emptyCanvas
+        ? actions
+        : actions.filter((action) => action.id !== 'palette')
     const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0) return
         const panel = panelRef.current
@@ -246,6 +151,8 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
         ? { left: `${position.x}px`, top: `${position.y}px`, right: 'auto', transform: 'none' }
         : undefined
     return (
+        <>
+        {intakeSource && <GuidedIntakeDialog initialSource={intakeSource} onClose={() => setIntakeSource(null)} setOcdDocument={setOcdDocument} ocdConsoleConfig={ocdConsoleConfig} setOcdConsoleConfig={setOcdConsoleConfig} setActiveFile={setActiveFile} />}
         <section ref={panelRef} className={className} style={style} aria-label='Architecture command center'>
             <div className='ocd-architecture-command-header'>
                 <div
@@ -299,6 +206,7 @@ const OcdDesignerCommandCenter = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDo
                 </div>
             )}
         </section>
+        </>
     )
 }
 

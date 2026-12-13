@@ -54,8 +54,12 @@ export namespace OcdUtils {
     export function toResourceType(type?: string): string {
         return `${OcdUtils.toTitleCase(type ? type.split('_').join(' ') : 'Unknown').replace(/\W+/g, '')}`
     }
+    // Monotonic so resources created within the same millisecond (templates,
+    // overlays, bulk import) never share a Terraform address.
+    let lastTerraformNameStamp = 0
     export function toTerraformResourceName(type?: string): string {
-        return `Okit${OcdUtils.toResourceType(type)}${Date.now()}`
+        lastTerraformNameStamp = Math.max(Date.now(), lastTerraformNameStamp + 1)
+        return `Okit${OcdUtils.toResourceType(type)}${lastTerraformNameStamp}`
     }
     export function toClassName(prefix: string = 'Oci', str: string): string {
         return `${prefix}${OcdUtils.toTitleCase(str ? str.split('_').join(' ') : 'Unknown').replace(/\W+/g, '')}`

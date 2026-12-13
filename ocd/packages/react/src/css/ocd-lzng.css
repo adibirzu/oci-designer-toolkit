@@ -1981,3 +1981,8 @@
 .ocd-lzng-addon-message-error {
     color: var(--oracle-red, #C74634);
 }
+
+.ocd-lz-studio { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.ocd-lz-studio-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem; }
+.ocd-lz-studio-status { padding: 0 .75rem .5rem; }
+.ocd-lz-studio-frame { flex: 1 1 auto; width: 100%; min-height: 70vh; border: 0; }

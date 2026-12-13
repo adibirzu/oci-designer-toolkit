@@ -1,3 +1,4 @@
+import { verifyWasmFile } from '../../../../scripts/verify-wasm-asset.mjs'
 // Copy runtime static assets into the react package's public/ dir so the
 // standalone Vite dev server (and `vite build`) serve them at the app root.
 //
@@ -16,11 +17,13 @@ const repoOcdRoot = path.resolve(reactRoot, '../..')
 
 const ensureDir = (dir) => mkdirSync(dir, { recursive: true })
 
-const copyJsonnetWasm = () => {
+const copyJsonnetWasm = async () => {
     const source = path.join(reactRoot, 'src', 'landingzone', 'wasm', 'libjsonnet.wasm')
     const target = path.join(reactRoot, 'public', 'libjsonnet.wasm')
+    await verifyWasmFile(source)
     ensureDir(path.dirname(target))
     copyFileSync(source, target)
+    await verifyWasmFile(target)
     console.log(`${path.relative(reactRoot, source)} -> ${path.relative(reactRoot, target)}`)
 }
 
@@ -33,5 +36,5 @@ const copyLibrary = () => {
     console.log(`${path.relative(reactRoot, source)} -> ${path.relative(reactRoot, target)}`)
 }
 
-copyJsonnetWasm()
+await copyJsonnetWasm()
 copyLibrary()

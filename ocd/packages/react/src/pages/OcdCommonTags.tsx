@@ -7,9 +7,12 @@ import { OcdDesign, OciDefinedTag, OciFreeformTag } from "@ocd/model"
 import { ConsolePageProps } from "../types/Console"
 import { OcdVariableRowProps, OciDefinedTagRowProps, OciFreeformTagRowProps } from "../types/ReactComponentProperties"
 import { OcdDocument } from "../components/OcdDocument"
-import { useState } from "react"
+import { useContext, useState } from "react"
+import { ActiveFileContext } from "./OcdConsole"
 
 export const OcdCommonTags = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocument, setOcdDocument}: ConsolePageProps): JSX.Element => {
+    const { activeFile, setActiveFile } = useContext(ActiveFileContext)
+    const markModified = () => setActiveFile({ ...activeFile, modified: true })
     const [freeformTags, setFreeformTags] = useState(OcdDesign.ociFreeformTagsToArray(ocdDocument.design.model.oci.tags.freeformTags))
     const [definedTags, setDefinedTags] = useState(OcdDesign.ociDefinedTagsToArray(ocdDocument.design.model.oci.tags.definedTags))
     const onOciDefinedTagDeleteClick = ((namespace:string, key: string) => {
@@ -59,7 +62,10 @@ export const OcdCommonTags = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocume
             updateDefinedTags(definedTags)
         }
     })
-    const updateDefinedTags = (tags: OciDefinedTag[]) => ocdDocument.design.model.oci.tags.definedTags = OcdDesign.ociDefinedTagArrayToTags(tags)
+    const updateDefinedTags = (tags: OciDefinedTag[]) => {
+        ocdDocument.design.model.oci.tags.definedTags = OcdDesign.ociDefinedTagArrayToTags(tags)
+        markModified()
+    }
     const onOciFreeformTagDeleteClick = ((key: string) => {
         console.debug('OcdCommonTags: Deleting Freeform Row', key, ocdDocument)
         const updatedTags = freeformTags.filter((v) => v.key !== key)
@@ -97,7 +103,10 @@ export const OcdCommonTags = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocume
             updateFreeformTags(freeformTags)
         }
     })
-    const updateFreeformTags = (tags: OciFreeformTag[]) => ocdDocument.design.model.oci.tags.freeformTags = OcdDesign.ociFreeformTagArrayToTags(tags)
+    const updateFreeformTags = (tags: OciFreeformTag[]) => {
+        ocdDocument.design.model.oci.tags.freeformTags = OcdDesign.ociFreeformTagArrayToTags(tags)
+        markModified()
+    }
     return (
         <div className='ocd-common-tags-view'>
             <details className='ocd-details' open={true}>

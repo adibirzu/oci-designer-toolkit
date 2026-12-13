@@ -281,7 +281,7 @@ export class TerraformParser {
                     identifierValue = Number(token.value)
                     break
                 case TokenTypes.BOOLEAN:
-                    identifierValue = Boolean(token.value)
+                    identifierValue = token.value === 'true'
                     break
                 case TokenTypes.BRACEOPEN: // Map
                     identifierValue = this.#getMapValues()

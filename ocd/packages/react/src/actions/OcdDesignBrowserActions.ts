@@ -75,9 +75,7 @@ export namespace OcdDesignerBrowserActions {
     }
 
     export const discardConfirmation = (): Promise<any> => {
-        return new Promise((resolve, reject) => {
-            alert('OCD Design has been modified, changes will be lost.')
-            resolve(true)
-        })
+        // A real choice: callers only discard when the user confirms.
+        return Promise.resolve(confirm('OCD Design has been modified, changes will be lost. Continue?'))
     }
 }

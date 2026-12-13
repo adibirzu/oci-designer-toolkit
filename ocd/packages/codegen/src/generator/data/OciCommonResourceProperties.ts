@@ -3,6 +3,8 @@
 ** Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 */
 
+export const preserveOptionalValues = new Set(['authentication_policy', 'capture_filter'])
+
 export const commonElements = [
     'compartment_id', // Common Element
     'defined_tags',   // Common Element

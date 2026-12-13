@@ -21,7 +21,7 @@
 */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -33,11 +33,29 @@ const lzSourcesManifest = JSON.parse(readFileSync(lzSourcesManifestFile, 'utf-8'
 const lzSources = lzSourcesManifest.sources
 const operatingEntitiesSource = lzSources.find((source) => source.key === 'operating-entities')
 
-const useLatest = process.argv.includes('--latest')
-const checkOnly = process.argv.includes('--check')
-const installSource = process.argv.includes('--install')
-const checkAllSources = useLatest || checkOnly
-const sourceKey = parseSourceKey()
+function parseArgs(args) {
+    const options = { latest: false, check: false, install: false, help: false, source: '', ref: '' }
+    const flags = { '--latest': 'latest', '--check': 'check', '--install': 'install', '--help': 'help' }
+    for (let i = 0; i < args.length; i++) {
+        const [name, inline] = args[i].split(/=(.*)/s, 2)
+        if (flags[name] && inline === undefined) {
+            if (options[flags[name]]) throw new Error(`Duplicate option ${name}`)
+            options[flags[name]] = true
+        } else if (name === '--source' || name === '--ref') {
+            const key = name.slice(2)
+            const value = inline === undefined ? args[++i] : inline
+            if (options[key] || !value || value.startsWith('--')) throw new Error(`${name} requires one value`)
+            options[key] = value
+        } else throw new Error(`Unknown option ${args[i]}`)
+    }
+    if (options.ref && !/^[0-9a-f]{40}$/i.test(options.ref)) throw new Error('--ref requires a full 40-character commit SHA')
+    if (options.latest && (options.install || options.ref || options.check)) throw new Error('--latest is read-only and cannot be combined with --install, --ref, or --check')
+    if (options.check && (options.install || options.ref || options.source)) throw new Error('--check cannot be combined with install, ref, or source')
+    return options
+}
+
+const options = parseArgs(process.argv.slice(2))
+const { latest: useLatest, check: checkOnly, install: installSource, source: sourceKey, ref } = options
 
 function run(cmd, args, opts = {}) {
     return execFileSync(cmd, args, { stdio: 'inherit', ...opts, env: commandEnv(cmd, opts.env) })
@@ -69,16 +87,6 @@ function repoUrl(source) {
 
 function shortRef(ref) {
     return ref ? ref.slice(0, 12) : '(unpinned)'
-}
-
-function parseSourceKey() {
-    const sourceArg = process.argv.find((arg) => arg.startsWith('--source='))
-    if (sourceArg) return sourceArg.slice('--source='.length)
-
-    const sourceIndex = process.argv.indexOf('--source')
-    if (sourceIndex >= 0) return process.argv[sourceIndex + 1] || ''
-
-    return ''
 }
 
 function findSource(key) {
@@ -113,15 +121,6 @@ function ensureInstallableAddon(source) {
         throw new Error(`Source '${source.key}' does not declare setup.install.mode=git-checkout`)
     }
     return assertSafeExternalAddonPath(source)
-}
-
-function updatePinnedRef(source, pinnedRef) {
-    const nextManifest = {
-        ...lzSourcesManifest,
-        sources: lzSourcesManifest.sources.map((entry) => entry.key === source.key ? { ...entry, pinnedRef } : entry),
-    }
-    writeFileSync(lzSourcesManifestFile, `${JSON.stringify(nextManifest, null, 2)}\n`)
-    source.pinnedRef = pinnedRef
 }
 
 function latestCommit(source) {
@@ -183,27 +182,23 @@ async function printSourceStatus(overrides = {}) {
     console.log('========================================================================')
 }
 
-async function updateSourcePin(source) {
+async function resolveLatest(source) {
     const latest = await latestRef(source)
-    if (!latest) {
+    if (!latest || (source.kind === 'commit' && !/^[0-9a-f]{40}$/i.test(latest))) {
         throw new Error(`Could not resolve latest ref for ${source.key}`)
     }
-
-    const previous = source.pinnedRef || ''
-    updatePinnedRef(source, latest)
-
-    console.log(`[setup-lz] Updated ${source.key} pinnedRef in ${path.relative(repoRoot, lzSourcesManifestFile)}`)
-    console.log(`[setup-lz]   previous: ${shortRef(previous)}`)
-    console.log(`[setup-lz]   latest:   ${shortRef(latest)}`)
-    await printSourceStatus({ [source.key]: latest })
+    const pinned = source.pinnedRef || ''
+    console.log(`[setup-lz] ${source.key}: ${pinned === latest ? 'current' : 'update available'}`)
+    console.log(`[setup-lz] pinned: ${pinned || '(unpinned)'}`)
+    console.log(`[setup-lz] latest: ${latest}`)
+    if (pinned && pinned !== latest) console.log(`[setup-lz] review: https://github.com/${source.repo}/compare/${pinned}...${latest}`)
+    console.log('[setup-lz] Review upstream changes before explicitly selecting a commit with --ref <sha>.')
 }
 
 async function installProjectAddon(source) {
     const checkoutDir = ensureInstallableAddon(source)
-    const latest = useLatest || !source.pinnedRef ? await latestRef(source) : source.pinnedRef
-    if (!latest) {
-        throw new Error(`Could not resolve checkout ref for ${source.key}`)
-    }
+    const latest = ref || source.pinnedRef
+    if (!/^[0-9a-f]{40}$/i.test(latest || '')) throw new Error(`--install requires an explicit --ref <sha> or an existing pinned SHA for ${source.key}`)
 
     mkdirSync(path.dirname(checkoutDir), { recursive: true })
     if (existsSync(path.join(checkoutDir, '.git'))) {
@@ -219,40 +214,30 @@ async function installProjectAddon(source) {
     run('git', ['-C', checkoutDir, 'checkout', '--quiet', latest])
     console.log(`[setup-lz] ${source.label} ready at ${path.relative(repoRoot, checkoutDir)} @ ${shortRef(latest)}`)
 
-    if (useLatest && source.pinnedRef !== latest) {
-        updatePinnedRef(source, latest)
-        console.log(`[setup-lz] Updated ${source.key} pinnedRef in ${path.relative(repoRoot, lzSourcesManifestFile)}`)
-    }
 
-    await printSourceStatus({ [source.key]: latest })
 }
 
 async function main() {
-    if (!operatingEntitiesSource?.setup) {
-        throw new Error(`Missing operating-entities setup metadata in ${lzSourcesManifestFile}`)
-    }
-    if (checkOnly) {
-        await printSourceStatus()
+    if (options.help) {
+        console.log('Usage: setup-lz [--latest [--source <key>]] [--check] [--install --source <key>] [--ref <40-character SHA>]')
+        console.log('  --latest resolves and displays upstream changes without modifying local files.')
+        console.log('  --ref vendors or installs an explicitly reviewed commit; without it the existing pin is used.')
         return
     }
-    if (sourceKey && !useLatest && !installSource) {
-        throw new Error('--source requires --latest or --install')
-    }
-    if (sourceKey && !findSource(sourceKey)) {
-        throw new Error(`Unknown source '${sourceKey}'. Known sources: ${lzSources.map((source) => source.key).join(', ')}`)
-    }
+    if (!operatingEntitiesSource?.setup) throw new Error(`Missing operating-entities setup metadata in ${lzSourcesManifestFile}`)
+    if (sourceKey && !findSource(sourceKey)) throw new Error(`Unknown source '${sourceKey}'`)
+    if (checkOnly) { await printSourceStatus(); return }
+    if (useLatest) { await resolveLatest(sourceKey ? findSource(sourceKey) : operatingEntitiesSource); return }
     if (installSource) {
         if (!sourceKey) throw new Error('--install requires --source <key>')
         await installProjectAddon(findSource(sourceKey))
         return
     }
-    if (useLatest && sourceKey && sourceKey !== operatingEntitiesSource.key) {
-        await updateSourcePin(findSource(sourceKey))
-        return
-    }
+    if (sourceKey) throw new Error('--source requires --latest or --install')
 
     const upstreamUrl = repoUrl(operatingEntitiesSource)
-    const upstreamSha = operatingEntitiesSource.pinnedRef
+    const upstreamSha = ref || operatingEntitiesSource.pinnedRef
+    if (!/^[0-9a-f]{40}$/i.test(upstreamSha || '')) throw new Error('Vendoring requires an explicit --ref <sha> or an existing pinned SHA')
     const genDir = path.join(repoRoot, operatingEntitiesSource.setup.localSubdir)
     const sourcesFile = path.join(repoRoot, operatingEntitiesSource.setup.generatedFile)
     const tmp = mkdtempSync(path.join(tmpdir(), 'oci-oe-'))
@@ -261,15 +246,8 @@ async function main() {
         // or resolve the current default-branch HEAD (--latest).
         run('git', ['clone', '--quiet', upstreamUrl, tmp])
 
-        let resolvedSha = upstreamSha
-        if (useLatest) {
-            // Default-branch HEAD after a fresh clone.
-            resolvedSha = capture('git', ['-C', tmp, 'rev-parse', 'HEAD'])
-            console.log(`[setup-lz] --latest: using default-branch HEAD @ ${resolvedSha}`)
-        } else {
-            console.log(`[setup-lz] Fetching OCI Operating Entities @ ${upstreamSha}`)
-            run('git', ['-C', tmp, 'checkout', '--quiet', upstreamSha])
-        }
+        console.log(`[setup-lz] Fetching OCI Operating Entities @ ${upstreamSha}`)
+        run('git', ['-C', tmp, 'checkout', '--quiet', upstreamSha])
 
         const upstreamGen = path.join(tmp, operatingEntitiesSource.setup.cloneSubdir)
         if (!existsSync(upstreamGen)) {
@@ -277,12 +255,18 @@ async function main() {
         }
 
         // Replace the (git-ignored) vendored sources with the pinned upstream gen/.
+        // Stage sources plus their revision marker, then swap the whole directory in one rename
+        // so sources and marker can never come from different revisions.
+        const staging = `${genDir}.staging-${process.pid}`
+        rmSync(staging, { recursive: true, force: true })
+        cpSync(upstreamGen, staging, { recursive: true })
+        writeFileSync(path.join(staging, '.upstream-ref'), `${upstreamSha}\n`, 'utf-8')
         rmSync(genDir, { recursive: true, force: true })
-        cpSync(upstreamGen, genDir, { recursive: true })
+        renameSync(staging, genDir)
         console.log(`[setup-lz] Vendored OE sources into ${path.relative(repoRoot, genDir)}/ (git-ignored)`)
 
         // Regenerate the string map consumed by the wizard.
-        run('node', [path.join(repoRoot, operatingEntitiesSource.setup.generator)])
+        run('node', [path.join(repoRoot, operatingEntitiesSource.setup.generator), '--ref', upstreamSha])
 
         // Protect the populated (OCID-bearing) generated file from accidental commits.
         if (operatingEntitiesSource.setup.skipWorktree) {
@@ -297,25 +281,6 @@ async function main() {
 
         console.log('[setup-lz] Done. The Landing Zone Wizard is ready to use locally.')
 
-        if (useLatest && resolvedSha !== upstreamSha) {
-            console.log('')
-            console.log('========================================================================')
-            console.log(`[setup-lz] NEW upstream SHA: ${resolvedSha}`)
-            if (sourceKey === operatingEntitiesSource.key) {
-                updatePinnedRef(operatingEntitiesSource, resolvedSha)
-                console.log(`[setup-lz] Updated operating-entities pinnedRef in ${path.relative(repoRoot, lzSourcesManifestFile)}`)
-            } else {
-                console.log('[setup-lz] To pin this version, update pinnedRef for operating-entities in:')
-                console.log(`[setup-lz]   ${path.relative(repoRoot, lzSourcesManifestFile)}`)
-                console.log('[setup-lz] Or run:')
-                console.log('[setup-lz]   npm run setup-lz:latest -- --source operating-entities')
-            }
-            console.log('========================================================================')
-        }
-
-        if (checkAllSources) {
-            await printSourceStatus({ [operatingEntitiesSource.key]: resolvedSha })
-        }
     } finally {
         rmSync(tmp, { recursive: true, force: true })
     }

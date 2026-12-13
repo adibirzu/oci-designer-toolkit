@@ -4,12 +4,14 @@
 */
 
 import { useContext, useState } from 'react'
-import { menuItems, MenuItem } from './Menu'
+import { menuItems, MenuItem, createMenuContext } from './Menu'
 import OcdDocument from './OcdDocument'
 import { ConsoleMenuProps, OcdActiveFile } from '../types/Console'
 import OcdConsoleConfig from './OcdConsoleConfiguration'
 import { ActiveFileContext } from '../pages/OcdConsole'
 import { useTheme } from '../contexts/OcdThemeContext'
+import GuidedIntakeDialog from '../intake/GuidedIntakeDialog'
+import { IntakeSource } from '../intake/GuidedIntake'
 
 const OcdConsoleMenuItem = ({ menuItem, depth, ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: any): JSX.Element => {
     const {activeFile, setActiveFile} = useContext(ActiveFileContext)
@@ -17,7 +19,8 @@ const OcdConsoleMenuItem = ({ menuItem, depth, ocdDocument, setOcdDocument, ocdC
     const onMouseEnter = () => {setDropdown(true)}
     const onMouseLeave = () => {setDropdown(false)}
     const closeDropdown = () => {setDropdown(!dropdown)}
-    const onClick = () => {menuItem.click(ocdDocument, (ocdDocument: OcdDocument) => setOcdDocument(ocdDocument), ocdConsoleConfig, (ocdConsoleConfig: OcdConsoleConfig) => setOcdConsoleConfig(ocdConsoleConfig), activeFile, (activeFile: OcdActiveFile) => setActiveFile(activeFile))}
+    const context = createMenuContext({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, activeFile, setActiveFile })
+    const onClick = () => {menuItem.click(context)}
     // console.debug('OcdConsoleMenuItem:', menuItem.label, menuItem.click)
     return (
         <li
@@ -40,11 +43,11 @@ const OcdConsoleMenuItem = ({ menuItem, depth, ocdDocument, setOcdDocument, ocdC
                     setOcdDocument={(ocdDocument: OcdDocument) => setOcdDocument(ocdDocument)}
                 />
                 </>
-            ) : menuItem.submenu && menuItem.submenu(ocdConsoleConfig, ocdDocument).length > 0 ? (
+            ) : menuItem.submenu && menuItem.submenu(context).length > 0 ? (
                 <>
                 <a href='#' className={`${menuItem.submenu && depth > 0 ? 'ocd-submenu-item-has-submenu' : ''}`} onClick={() => console.info(`Clicked ${menuItem.label}`)}>{menuItem.label}</a>
                 <OcdConsoleSubMenu
-                    submenus={menuItem.submenu(ocdConsoleConfig, ocdDocument)}
+                    submenus={menuItem.submenu(context)}
                     dropdown={dropdown}
                     depth={depth}
                     ocdConsoleConfig={ocdConsoleConfig} 
@@ -83,11 +86,30 @@ const OcdConsoleSubMenu = ({ submenus, dropdown, depth, ocdDocument, setOcdDocum
     )
 }
 
+const INTAKE_SOURCE_BY_LABEL: Record<string, IntakeSource> = { 'Terraform': 'terraform', 'OKIT Json': 'design', 'OCI Landing Zone (LZNG)': 'lz', 'draw.io Diagram': 'drawio' }
+
+/**
+ * Route File > Import entries through the guided intake dialog. File > Open is
+ * deliberately left on the native handler: it keeps the absolute save path,
+ * Open Recent bookkeeping and the discard prompt that a browser File lacks.
+ */
+export const routeImportsToIntake = (items: MenuItem[], openIntake: (source: IntakeSource) => void): MenuItem[] => items.map(item => {
+    if (item.label !== 'File' || !Array.isArray(item.submenu)) return item
+    return { ...item, submenu: item.submenu.map(child => {
+        if (child.label !== 'Import' || !Array.isArray(child.submenu)) return child
+        return { ...child, submenu: child.submenu.map(entry => INTAKE_SOURCE_BY_LABEL[entry.label] ? { ...entry, label: entry.label === 'OKIT Json' ? 'Design (.okit / OKIT JSON)' : entry.label, click: () => openIntake(INTAKE_SOURCE_BY_LABEL[entry.label]) } : entry) }
+    }) }
+})
+
 const OcdConsoleMenu = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: ConsoleMenuProps): JSX.Element => {
-    // const {ocdConsoleConfig, setOcdConsoleConfig} = useContext(ConsoleConfigContext)
+    const { setActiveFile } = useContext(ActiveFileContext)
+    const [intakeSource, setIntakeSource] = useState<IntakeSource | null>(null)
+    const routedItems = routeImportsToIntake(menuItems, setIntakeSource)
     return (
+        <>
+        {intakeSource && <GuidedIntakeDialog initialSource={intakeSource} onClose={() => setIntakeSource(null)} setOcdDocument={setOcdDocument} ocdConsoleConfig={ocdConsoleConfig} setOcdConsoleConfig={setOcdConsoleConfig} setActiveFile={setActiveFile} />}
         <ul className='ocd-console-main-menu'>
-            {menuItems.filter((menuItem: MenuItem, idx: number) => !menuItem.view || menuItem.view === ocdConsoleConfig.config.displayPage).map((menuItem: MenuItem, idx: number): any => {
+            {routedItems.filter((menuItem: MenuItem, idx: number) => !menuItem.view || menuItem.view === ocdConsoleConfig.config.displayPage).map((menuItem: MenuItem, idx: number): any => {
                 const depth = 0
                 return (
                     <OcdConsoleMenuItem 
@@ -102,6 +124,7 @@ const OcdConsoleMenu = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdC
                 )
             })}
         </ul>
+        </>
     )
 }
 

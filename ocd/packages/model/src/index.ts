@@ -5,6 +5,7 @@
 
 export { OcdDesign, OcdViewPage, OcdViewCoords, OcdViewLayer, OcdBaseModel, OcdViewPoint, OcdViewConnector, OcdViewCoordsStyle, OcdResources, OcdVariable, OcdTag } from './OcdDesign.js'
 export { OcdResource } from './OcdResource.js'
+export { detachResourceParent, type ResourceParentDetachResult } from './OcdResourceParent.js'
 export { OcdValidationResult } from './validator/OcdResourceValidator.js'
 export { OcdValidator } from './OcdValidator.js'
 export { OcdAutoLayout } from './OcdAutoLayout.js'

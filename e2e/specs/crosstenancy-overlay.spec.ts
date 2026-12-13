@@ -27,6 +27,9 @@ async function openLandingZoneWizard(page: Page): Promise<void> {
   const wizardBtn = page.getByRole('button', { name: WIZARD_BUTTON_NAME })
   await expect(wizardBtn).toBeVisible({ timeout: 10_000 })
   await wizardBtn.click()
+  // LZ-STUDIO-001: the page opens the upstream Studio; the local wizard is opt-in.
+  await expect(page.getByTitle('OCI Landing Zone Studio')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Offline / Local Legacy Wizard' }).click()
   await expect(page.locator('.ocd-lzng').first()).toBeVisible({ timeout: 30_000 })
 }
 

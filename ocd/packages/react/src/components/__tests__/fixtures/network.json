@@ -1,0 +1,1 @@
+{"network_configuration":{"network_configuration_categories":{"TEST":{"vcns":{"VCN":{"display_name":"Synthetic VCN","cidr_blocks":["<VCN_CIDR>"],"subnets":{"SUBNET":{"display_name":"Synthetic Subnet","cidr_block":"<SUBNET_CIDR>"}}}}}}}}

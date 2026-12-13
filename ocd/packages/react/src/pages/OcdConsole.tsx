@@ -52,6 +52,8 @@ import { OcdReferenceDataQueryDialog } from '../components/dialogs/OcdReferenceD
 import { OcdActiveFileContext, OcdConsoleConfigContext, OcdDialogContext, OcdDocumentContext, OcdDragResourceContext, OcdSelectedResourceContext } from './OcdConsoleContext'
 // import { OcdActiveFileContext, OcdCacheContext, OcdConsoleConfigContext, OcdDialogContext, OcdDocumentContext, OcdDragResourceContext, OcdSelectedResourceContext } from './OcdConsoleContext'
 import { OcdExportToResourceManagerDialog } from '../components/dialogs/OcdExportToResourceManagerDialog'
+import { RESOURCE_MANAGER_HANDOFF_EVENT } from '../resource-manager/OcdResourceManagerHandoff'
+import type { OcdResourceManagerRecentPlan } from '../resource-manager/OcdResourceManagerPlanRegistry'
 import { OcdResourceManagerRecentPlansDrawer, useResourceManagerRecentPlanCount } from '../resource-manager/OcdResourceManagerRecentPlansDrawer'
 import { ocdThemes } from '../data/OcdThemes'
 import { canReconcile, isReconcileEnabled, reconcileOnEdit, LZ_RECONCILE_ENABLED_KEY } from '../landingzone/OcdLzReconcile'
@@ -249,6 +251,15 @@ const OcdConsoleSettingsEditor = ({ ocdConsoleConfig, setOcdConsoleConfig }: any
 const OcdConsoleToolbar = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocument, setOcdDocument }: ConsoleToolbarProps): JSX.Element => {
     const [bothCollapsed, setBothCollapsed] = useState(!ocdConsoleConfig.config.showPalette && !ocdConsoleConfig.config.showProperties)
     const [showRecentPlans, setShowRecentPlans] = useState(false)
+    const [requestedPlan, setRequestedPlan] = useState<OcdResourceManagerRecentPlan | undefined>()
+    useEffect(() => {
+        const openPlan = (event: Event) => {
+            setRequestedPlan((event as CustomEvent<OcdResourceManagerRecentPlan>).detail)
+            setShowRecentPlans(true)
+        }
+        window.addEventListener(RESOURCE_MANAGER_HANDOFF_EVENT, openPlan)
+        return () => window.removeEventListener(RESOURCE_MANAGER_HANDOFF_EVENT, openPlan)
+    }, [])
     const recentPlanCount = useResourceManagerRecentPlanCount()
     const onValidateClick = () => {
         ocdConsoleConfig.config.displayPage = 'validation'
@@ -455,8 +466,9 @@ const OcdConsoleToolbar = ({ ocdConsoleConfig, setOcdConsoleConfig, ocdDocument,
                 </div>
             </div>
             <OcdResourceManagerRecentPlansDrawer
-                onClose={() => setShowRecentPlans(false)}
+                onClose={() => { setShowRecentPlans(false); setRequestedPlan(undefined) }}
                 open={showRecentPlans}
+                requestedPlan={requestedPlan}
             />
         </div>
     )

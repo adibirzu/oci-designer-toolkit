@@ -27,7 +27,7 @@ export namespace OciKey {
         return ['Vault']
     }
     export function getParentId(resource: OciKey): string {
-        const parentId = resource.vaultId ?? resource.compartmentId
+        const parentId = resource.vaultId || resource.compartmentId
         return parentId
     }
     export function setParentId(resource: OciKey, parentId: string): OciKey {

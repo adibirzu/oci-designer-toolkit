@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { DiscoveryOciTargetMapping, DiscoverySnapshot } from '../OcdDiscoveryTypes'
 import { recommendDiscoveryLandingZone } from '../OcdDiscoveryLzRecommendations'
 import { buildDiscoveryProvisioningDelta, buildDiscoveryResourceManagerPackage, isDiscoveryResourceManagerPlanCurrent } from '../OcdDiscoveryProvisioning'
 import { formatOciBackendError, OciApiFacade } from '../../facade/OciApiFacade'
 import { OcdResourceManagerPlanReviewPanel, useResourceManagerPlanReview } from '../../resource-manager/OcdResourceManagerPlanReview'
+import { clearResourceManagerPlanContext, openResourceManagerPlanReview, publishResourceManagerPlanContext, resourceManagerPlanMatchesRequest } from '../../resource-manager/OcdResourceManagerHandoff'
 import { OcdResourceManagerRecentPlans } from '../../resource-manager/OcdResourceManagerRecentPlans'
 import {
     buildResourceManagerRecentPlanReviewSummary,
@@ -64,26 +65,32 @@ const OcdDiscoveryLzMappingView = ({
         && selectedCompartmentId.trim() !== ''
         && stackName.trim() !== ''
         && !submittingPlan
+    useLayoutEffect(() => {
+        if (!recentPlan || recentPlan.origin !== 'discovery' || !resourceManagerPlanMatchesRequest(recentPlan, selectedProfile, selectedRegion)) return
+        publishResourceManagerPlanContext(recentPlan, packagePreview.packageDigest)
+        return () => clearResourceManagerPlanContext(recentPlan)
+    }, [recentPlan, packagePreview.packageDigest, selectedProfile, selectedRegion])
     const previewBlockers = packagePreview.blockers.filter((blocker) => !blocker.includes('tenancy OCID'))
-    const recentPlanStale = Boolean(recentPlan && !isDiscoveryResourceManagerPlanCurrent(packagePreview.packageDigest, recentPlan))
+    const recentPlanStale = Boolean(recentPlan && (!resourceManagerPlanMatchesRequest(recentPlan, selectedProfile, selectedRegion) || !isDiscoveryResourceManagerPlanCurrent(packagePreview.packageDigest, recentPlan)))
     const recentPlanSummary = useMemo(
-        () => buildResourceManagerRecentPlanReviewSummary(recentPlan, packagePreview.packageDigest),
-        [packagePreview.packageDigest, recentPlan],
+        () => recentPlan && !resourceManagerPlanMatchesRequest(recentPlan, selectedProfile, selectedRegion)
+            ? { state: 'stale', label: 'Recent PLAN stale', detail: 'The selected profile or region changed. Select the matching context or submit a new PLAN.' }
+            : buildResourceManagerRecentPlanReviewSummary(recentPlan, packagePreview.packageDigest),
+        [packagePreview.packageDigest, recentPlan, selectedProfile, selectedRegion],
     )
     useEffect(() => {
         setRecentPlans(loadResourceManagerRecentPlans())
     }, [])
     useEffect(() => {
         if (!backendAvailable || planJobId || selectedProfile.trim() === '' || selectedRegion.trim() === '') return
-        const latestPlan = findLatestResourceManagerRecentPlan({
-            origin: 'discovery',
-            profile: selectedProfile,
-            region: selectedRegion,
-        })
+        const latestPlan = recentPlan?.origin === 'discovery' && resourceManagerPlanMatchesRequest(recentPlan, selectedProfile, selectedRegion)
+            ? recentPlan
+            : findLatestResourceManagerRecentPlan({ origin: 'discovery', profile: selectedProfile, region: selectedRegion })
         if (!latestPlan) return
         setRecentPlan(latestPlan)
         setStackName(latestPlan.stackName)
-        if (!isDiscoveryResourceManagerPlanCurrent(packagePreview.packageDigest, latestPlan)) {
+        const digest = buildDiscoveryResourceManagerPackage(provisioningDelta, { region: selectedRegion, targetCompartmentId: selectedCompartmentId, architectureName: latestPlan.stackName }).packageDigest
+        if (!isDiscoveryResourceManagerPlanCurrent(digest, latestPlan)) {
             setPlanJobId('')
             setPlanStatus(`Recent Resource Manager PLAN for ${latestPlan.stackName} is stale because discovery inputs changed.`)
             setPlanError('Submit a new Resource Manager PLAN to reconcile the current provisioning scripts.')
@@ -92,7 +99,7 @@ const OcdDiscoveryLzMappingView = ({
         setPlanJobId(latestPlan.jobId)
         setPlanStatus(`Restored recent Resource Manager PLAN for ${latestPlan.stackName}.`)
         setPlanError('')
-    }, [backendAvailable, packagePreview.packageDigest, planJobId, selectedProfile, selectedRegion])
+    }, [backendAvailable, packagePreview.packageDigest, planJobId, selectedProfile, selectedRegion, selectedCompartmentId, provisioningDelta, recentPlan])
     useEffect(() => {
         if (!recentPlanStale) return
         setPlanJobId('')
@@ -138,6 +145,7 @@ const OcdDiscoveryLzMappingView = ({
                     stackId: result.stack?.id,
                     jobId: result.job.id,
                     packageDigest: packagePreview.packageDigest,
+                    targetCompartmentId: selectedCompartmentId,
                 }))
                 setRecentPlans(loadResourceManagerRecentPlans())
             }
@@ -159,7 +167,8 @@ const OcdDiscoveryLzMappingView = ({
     const onReviewRecentPlan = (plan: OcdResourceManagerRecentPlan) => {
         setRecentPlan(plan)
         setStackName(plan.stackName)
-        if (!isDiscoveryResourceManagerPlanCurrent(packagePreview.packageDigest, plan)) {
+        const digest = buildDiscoveryResourceManagerPackage(provisioningDelta, { region: selectedRegion, targetCompartmentId: selectedCompartmentId, architectureName: plan.stackName }).packageDigest
+        if (!resourceManagerPlanMatchesRequest(plan, selectedProfile, selectedRegion) || !isDiscoveryResourceManagerPlanCurrent(digest, plan)) {
             setPlanJobId('')
             setPlanStatus(`Loaded recent ${plan.origin === 'discovery' ? 'Discovery' : 'Designer'} Resource Manager PLAN for ${plan.stackName}, but current discovery inputs changed.`)
             setPlanError('Submit a new Resource Manager PLAN to reconcile the current provisioning scripts.')
@@ -320,6 +329,7 @@ const OcdDiscoveryLzMappingView = ({
                                     <button onClick={onForgetRecentPlan} type='button'>Forget</button>
                                 </div>
                             )}
+                            {recentPlan && !recentPlanStale && <button type='button' onClick={() => openResourceManagerPlanReview(recentPlan)}>Open Resource Manager review</button>}
                             <OcdResourceManagerPlanReviewPanel
                                 className='ocd-discovery-rm-plan-review'
                                 messages={{

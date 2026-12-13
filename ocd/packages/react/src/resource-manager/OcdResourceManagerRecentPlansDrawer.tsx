@@ -5,15 +5,29 @@ import {
     removeResourceManagerRecentPlan,
     type OcdResourceManagerRecentPlan,
 } from './OcdResourceManagerPlanRegistry'
+import { resourceManagerHandoffFreshness, useResourceManagerPlanContext } from './OcdResourceManagerHandoff'
 import { OcdResourceManagerRecentPlans } from './OcdResourceManagerRecentPlans'
 
 export interface OcdResourceManagerRecentPlansDrawerProps {
     onClose: () => void
     open: boolean
+    requestedPlan?: OcdResourceManagerRecentPlan
 }
 
 export const formatResourceManagerRecentPlanJobCount = (count: number): string =>
     `${count} local ${count === 1 ? 'job' : 'jobs'}`
+
+/**
+ * Designer PLANs are applied from the export dialog that built them. Discovery
+ * PLANs have no in-app apply path (apply authorization is out of scope), so the
+ * drawer must not promise one.
+ */
+export const resourceManagerDrawerReadyMessage = (origin: OcdResourceManagerRecentPlan['origin'] | undefined, freshness: string): string => {
+    if (freshness !== 'current') return 'Apply is unavailable until the plan is current.'
+    return origin === 'discovery'
+        ? 'Plan succeeded. Review only: Discovery PLANs are not applied from Designer; review and apply the job in OCI Resource Manager.'
+        : 'Plan succeeded. Open the Resource Manager export dialog to apply with explicit confirmation.'
+}
 
 export const useResourceManagerRecentPlanCount = (): number => {
     const [count, setCount] = useState(0)
@@ -33,9 +47,12 @@ export const useResourceManagerRecentPlanCount = (): number => {
 export const OcdResourceManagerRecentPlansDrawer = ({
     onClose,
     open,
+    requestedPlan,
 }: OcdResourceManagerRecentPlansDrawerProps): JSX.Element | null => {
     const [plans, setPlans] = useState<OcdResourceManagerRecentPlan[]>([])
     const [selectedPlan, setSelectedPlan] = useState<OcdResourceManagerRecentPlan | undefined>(undefined)
+    const currentDigest = useResourceManagerPlanContext(selectedPlan)
+    const freshness = resourceManagerHandoffFreshness(selectedPlan, currentDigest)
     const { planReview, planReviewError } = useResourceManagerPlanReview({
         profile: selectedPlan?.profile ?? '',
         region: selectedPlan?.region ?? '',
@@ -62,6 +79,8 @@ export const OcdResourceManagerRecentPlansDrawer = ({
             window.removeEventListener('storage', onStorage)
         }
     }, [open, refreshPlans])
+
+    useEffect(() => { if (open && requestedPlan) setSelectedPlan(requestedPlan) }, [open, requestedPlan])
 
     const onReview = (plan: OcdResourceManagerRecentPlan) => {
         setSelectedPlan(plan)
@@ -91,12 +110,13 @@ export const OcdResourceManagerRecentPlansDrawer = ({
                 onReview={onReview}
                 plans={plans}
             />
+            {selectedPlan && <div role='status'>Plan freshness: {freshness}{freshness !== 'current' && ' — apply unavailable.'}</div>}
             {selectedPlan && (
                 <OcdResourceManagerPlanReviewPanel
                     lifecycleState='LOADED'
                     messages={{
                         waiting: `Polling Resource Manager PLAN ${selectedPlan.jobId}...`,
-                        ready: 'Plan succeeded. Open the Resource Manager export dialog to apply with explicit confirmation.',
+                        ready: resourceManagerDrawerReadyMessage(selectedPlan.origin, freshness),
                     }}
                     planReview={planReview}
                     planReviewError={planReviewError}

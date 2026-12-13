@@ -4,7 +4,7 @@
 */
 
 import { describe, expect, it } from 'vitest'
-import { OCI_LZ_SOURCES } from '../OcdLzSources'
+import { OCI_LZ_SOURCES, UPSTREAM_LZ_STUDIO_URL } from '../OcdLzSources'
 
 describe('OCI_LZ_SOURCES', () => {
     it('keeps source keys unique for update checks', () => {
@@ -16,6 +16,9 @@ describe('OCI_LZ_SOURCES', () => {
         const source = OCI_LZ_SOURCES.find((entry) => entry.key === 'operating-entities')
 
         expect(source).toBeDefined()
+        expect(source?.repo).toBe('oci-landing-zones/oci-landing-zone-operating-entities')
+        expect(source?.pagesUrl).toBe(UPSTREAM_LZ_STUDIO_URL)
+        expect(source?.default).toBe(true)
         expect(source?.kind).toBe('commit')
         expect(source?.pinnedRef).toMatch(/^[0-9a-f]{40}$/)
         expect(source?.setup).toMatchObject({

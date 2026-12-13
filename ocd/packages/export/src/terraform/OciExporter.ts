@@ -16,6 +16,7 @@ export class OciExporter extends OcdProviderExporter {
     resourceFileMap: ResourceMap = {
         bastion: "oci_identity.tf",
         compartment: "oci_identity.tf",
+        customer_secret_key: "oci_identity.tf",
         dynamic_group: "oci_identity.tf",
         group: "oci_identity.tf",
         key: "oci_identity.tf",

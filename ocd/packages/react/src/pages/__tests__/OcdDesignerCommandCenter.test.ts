@@ -4,7 +4,7 @@
 */
 
 import { describe, expect, it } from 'vitest'
-import { clampDesignerCommandCenterPosition, getDesignerCommandCenterActionMetadata, getDesignerCommandCenterMode } from '../OcdDesigner'
+import { clampDesignerCommandCenterPosition, getDesignerCommandCenterActionMetadata, getDesignerCommandCenterMode } from '../OcdDesignerCommandCenter'
 
 describe('OcdDesigner command center', () => {
     it('uses the start panel for an empty active canvas', () => {
@@ -30,7 +30,7 @@ describe('OcdDesigner command center', () => {
         expect(clampDesignerCommandCenterPosition({ x: 100, y: 90 }, bounds)).toEqual({ x: 100, y: 90 })
     })
 
-    it('exposes AI Architect alongside Landing Zone in the shortcut actions', () => {
+    it('exposes Landing Zone alongside the guided entry points', () => {
         const actions = getDesignerCommandCenterActionMetadata()
 
         expect(actions.map((action) => action.id)).toEqual(expect.arrayContaining(['landing-zone', 'ai-architect']))

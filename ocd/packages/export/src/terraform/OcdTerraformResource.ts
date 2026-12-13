@@ -7,6 +7,9 @@ import { OcdUtils } from "@ocd/core"
 import { OcdResource, OcdTag } from "@ocd/model"
 import { buildDetails } from '../data/OcdBuildDetails.js'
 
+/** Codegen metadata override for availability_domain (see codegen OciMetadataOverrides.ts). */
+export const AD_NAME_LOCAL_FORMAT = 'local.ad-$s_name'
+
 interface ResourcePropertyCondition extends OcdUtils.ResourcePropertyCondition {}
 
 export class OcdTerraformResource {
@@ -41,9 +44,18 @@ export class OcdTerraformResource {
     }
     generateMetadataAttribute = (name: string, value: string | undefined, required: boolean, formatString: string, level=0) => {
         if (this.isVariable(value)) return `${this.indentation[level]}${name} = ${this.formatVariable(value)}`
+        if (formatString === AD_NAME_LOCAL_FORMAT) return this.generateAvailabilityDomainAttribute(name, value, required, level)
         else if (required) return `${this.indentation[level]}${name} = ${formatString.replace('$s', value as string)}`
         else if (value && value !== '') return `${this.indentation[level]}${name} = ${formatString.replace('$s', value as string)}`
         else return `${this.indentation[level]}# ${name} = "${value}"`
+    }
+    /** Numeric AD indexes use the exported ad-N_name locals; any other value is a literal AD name. */
+    generateAvailabilityDomainAttribute = (name: string, value: string | undefined, required: boolean, level=0) => {
+        const trimmed = value?.trim() ?? ''
+        if (/^\d+$/.test(trimmed)) return `${this.indentation[level]}${name} = ${AD_NAME_LOCAL_FORMAT.replace('$s', trimmed)}`
+        if (trimmed !== '') return `${this.indentation[level]}${name} = ${JSON.stringify(trimmed)}`
+        if (required) return `${this.indentation[level]}# TODO: ${name} is required but not set`
+        return `${this.indentation[level]}# ${name} = ""`
     }
     generateReferenceAttribute = (name: string, value: string | undefined, required: boolean, level=0, element: string = 'id') => {
         if (this.isVariable(value)) return `${this.indentation[level]}${name} = ${this.formatVariable(value)}`
@@ -52,6 +64,7 @@ export class OcdTerraformResource {
         // fails `terraform validate`, so guard against a missing mapping (see generateReferenceListAttribute).
         const mapped = value !== undefined && value !== '' ? this.idTFResourceMap[value] : undefined
         if (mapped !== undefined) return `${this.indentation[level]}${name} = local.${mapped}_${element}`
+        else if (value?.startsWith('ocid1.')) return `${this.indentation[level]}${name} = ${JSON.stringify(value)}`
         else if (required) return `${this.indentation[level]}# TODO: ${name} references a resource not present in this export (${value})`
         else return `${this.indentation[level]}# ${name} = "${value}"`
     }
@@ -84,17 +97,18 @@ export class OcdTerraformResource {
     }
     generateReferenceListAttribute = (name: string, value: string | string[] | undefined, required: boolean, level=0) => {
         if (!Array.isArray(value) && this.isVariable(value)) return `${this.indentation[level]}${name} = ${this.formatVariable(value as string)}`
-        // Skip any referenced ids that are not part of this export so we never emit local.undefined_*.
-        // If every referenced id is missing, comment the attribute out entirely (valid-by-omission).
-        else if (required && Array.isArray(value)) {
-            const present = value.filter((v: string) => this.idTFResourceMap[v] !== undefined)
-            if (value.length > 0 && present.length === 0) return `${this.indentation[level]}# TODO: ${name} references resource(s) not present in this export (${value.join(', ')})`
-            return `${this.indentation[level]}${name} = [${present.map((v: string) => `local.${this.idTFResourceMap[v]}_id`)}]`
-        }
-        else if (Array.isArray(value) && value.length > 0) {
-            const present = value.filter((v: string) => this.idTFResourceMap[v] !== undefined)
-            if (present.length === 0) return `${this.indentation[level]}# ${name} references resource(s) not present in this export (${value.join(', ')})`
-            return `${this.indentation[level]}${name} = [${present.map((v: string) => `local.${this.idTFResourceMap[v]}_id`)}]`
+        else if (Array.isArray(value) && (required || value.length > 0)) {
+            // Unresolved references (declared in another file) arrive as undefined entries; skip them.
+            const present = value.flatMap((v: string | undefined) => {
+                if (typeof v !== 'string' || v === '') return []
+                const mapped = this.idTFResourceMap[v]
+                return mapped !== undefined ? [`local.${mapped}_id`] : v.startsWith('ocid1.') ? [JSON.stringify(v)] : []
+            })
+            if (value.length > 0 && present.length === 0) {
+                const prefix = required ? '# TODO:' : '#'
+                return `${this.indentation[level]}${prefix} ${name} references resource(s) not present in this export (${value.join(', ')})`
+            }
+            return `${this.indentation[level]}${name} = [${present.join(', ')}]`
         }
         else return `${this.indentation[level]}# ${name} = "${value}"`
     }

@@ -33,10 +33,14 @@
 ** setup-lz notice if the OE sources are absent.
 */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { ConsolePageProps } from '../types/Console'
 import { OcdConsoleConfig } from '../components/OcdConsoleConfiguration'
 import { OcdDocument } from '../components/OcdDocument'
+import { importFromLandingZoneFiles } from '../components/Menu'
+import { ActiveFileContext } from './OcdConsole'
+import { UPSTREAM_LZ_STUDIO_URL } from '../landingzone/OcdLzSources'
+export { UPSTREAM_LZ_STUDIO_URL } from '../landingzone/OcdLzSources'
 import { WizardProvider, useWizard, consumeWizardSeed } from '../landingzone/OcdLzWizardContext'
 import { downloadTar, downloadTextFile } from '../landingzone/OcdLzDownloads'
 import { GeneratedFile, generateLandingZone } from '../landingzone/OcdLzGenerator'
@@ -295,7 +299,7 @@ function WizardBody({ onExit, onOpenInDesigner }: WizardBodyProps): JSX.Element 
     }
 
     return (
-        <div className='ocd-lzng' data-testid='lzng-wizard'>
+        <div className='ocd-lzng'>
             <LzngHeader layout={layout} onLayoutChange={setLayout} onExit={onExit} />
 
             {engineError !== null && !engineBannerDismissed && (
@@ -499,8 +503,27 @@ function WizardBody({ onExit, onOpenInDesigner }: WizardBodyProps): JSX.Element 
     )
 }
 
+/**
+ * The edit-in-wizard seed must win only on the first open. Once the wizard has
+ * mounted, its persist effect owns the draft; re-applying the seed after a
+ * Studio round trip would overwrite the user's edits.
+ */
+export function wizardSeedAfterToggle<T>(seed: T | null, opening: boolean): T | null {
+    return opening ? seed : null
+}
+
+/**
+ * Upstream Studio runs cross-origin: let it script, open popups and download
+ * generated configs, but never navigate the top-level Designer tab.
+ */
+const LZ_STUDIO_FRAME_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads'
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const OcdLandingZone = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig }: ConsolePageProps): JSX.Element => {
+    const [localWizard, setLocalWizard] = useState(false)
+    const [frameKey, setFrameKey] = useState(0)
+    const [frameStatus, setFrameStatus] = useState<'loading' | 'loaded' | 'error'>('loading')
+    const { activeFile, setActiveFile } = useContext(ActiveFileContext)
     const switchToDesigner = (): void => {
         ocdConsoleConfig.config.displayPage = 'designer'
         setOcdConsoleConfig(OcdConsoleConfig.clone(ocdConsoleConfig))
@@ -545,18 +568,35 @@ const OcdLandingZone = ({ ocdDocument, setOcdDocument, ocdConsoleConfig, setOcdC
             document.design = reconcileLzScaffold(document.design)
         }
         setOcdDocument(document)
+        // A generated design is new: never let Save overwrite the previously open file.
+        setActiveFile({ name: '', modified: true })
         switchToDesigner()
     }
 
     // Consume any one-shot seed staged by "Edit Landing Zone in Wizard" exactly
     // once per page mount. When present it rehydrates the wizard from a saved
     // LZ-origin design's config; when absent the wizard opens as today (draft).
-    const seed = useMemo(() => consumeWizardSeed(), [])
+    const [seed, setSeed] = useState(() => consumeWizardSeed())
 
     return (
-        <WizardProvider seed={seed}>
-            <WizardBody onExit={onExit} onOpenInDesigner={onOpenInDesigner} />
-        </WizardProvider>
+        <div className='ocd-lz-studio' data-testid='lzng-wizard'>
+            <div className='ocd-lz-studio-toolbar'>
+                <button type='button' onClick={() => { setFrameStatus('loading'); setFrameKey((key) => key + 1) }}>Reload iframe</button>
+                <a href={UPSTREAM_LZ_STUDIO_URL} target='_blank' rel='noopener noreferrer'>Open upstream site</a>
+                <button type='button' onClick={() => { void importFromLandingZoneFiles(setOcdDocument, ocdConsoleConfig, setOcdConsoleConfig, { activeFile, setActiveFile }) }}>Import LZ JSON to Designer</button>
+                <button type='button' aria-pressed={localWizard} onClick={() => { const opening = !localWizard; setSeed((current) => wizardSeedAfterToggle(current, opening)); setLocalWizard(opening) }}>Offline / Local Legacy Wizard</button>
+            </div>
+            {localWizard ? (
+                <WizardProvider seed={seed}><WizardBody onExit={onExit} onOpenInDesigner={onOpenInDesigner} /></WizardProvider>
+            ) : (
+                <>
+                    <div className='ocd-lz-studio-status' role='status'>
+                        {frameStatus === 'loading' ? 'Loading upstream Studio…' : frameStatus === 'error' ? 'Unable to load Studio. Open the upstream site or use the local wizard.' : 'Studio frame requested. If it stays blank or shows an error, open the upstream site directly or use the local wizard.'}
+                    </div>
+                    <iframe key={frameKey} className='ocd-lz-studio-frame' title='OCI Landing Zone Studio' src={UPSTREAM_LZ_STUDIO_URL} referrerPolicy='no-referrer' sandbox={LZ_STUDIO_FRAME_SANDBOX} onLoad={() => setFrameStatus('loaded')} onError={() => setFrameStatus('error')} />
+                </>
+            )}
+        </div>
     )
 }
 

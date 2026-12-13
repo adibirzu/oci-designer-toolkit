@@ -68,7 +68,7 @@ export class OcdProviderImporter {
                 if (typeof v[0] === 'string') {
                     newArray = v.map((e) => {
                         if (this.isReference(e)) return this.getReferenceId(e)
-                        else if (this.isLocal(e)) return this.localsMap.get(e.split('.')[1]) 
+                        else if (this.isLocal(e)) return this.resolveLocal(e)
                         else return e
                     })
                     resource[k] = newArray
@@ -80,7 +80,7 @@ export class OcdProviderImporter {
                     const id = this.getReferenceId(v)
                     if (id !== undefined) resource[k] = id
                 } else if (this.isLocal(v)) {
-                    resource[k] = this.localsMap.get(v.split('.')[1])
+                    resource[k] = this.resolveLocal(v)
                 }
             } else if (typeof v === 'object') {
                 console.debug('OcdProviderImporter: convertResource: Object type', k, v)
@@ -92,6 +92,18 @@ export class OcdProviderImporter {
     }
 
     isLocal = (value: string) => value.startsWith('local.')
+    /**
+     * A declared local wins. Only the exporter's own availability-domain locals (local.ad-N_name,
+     * undeclared or bound to the availability_domains data-source lookup) map back to the AD index N.
+     */
+    resolveLocal = (value: string): string | undefined => {
+        const name = value.split('.')[1]
+        const declared = this.localsMap.get(name)
+        const adIndex = /^local\.ad-(\d+)_name$/.exec(value)
+        // The parser reduces the exporter's element(data...availability_domains, N).name call to 'element'.
+        const isExporterAdLocal = adIndex !== null && (declared === undefined || declared === 'element' || String(declared).includes('availability_domains'))
+        return isExporterAdLocal ? adIndex[1] : declared
+    }
     isReference = (value: string) => this.resourceBuilder.resourceMap.has(value.split('.')[0])
     getReferenceId = (value: string): string | undefined => this.resourceIdMap.get(value.split('.').slice(0, 2).join('.'))
 

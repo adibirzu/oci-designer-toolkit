@@ -24,7 +24,7 @@
 **   ocd/packages/react/src/landingzone/oe/LICENSE.txt
 */
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -35,6 +35,18 @@ const genRoot = path.join(repoRoot, 'ocd', 'packages', 'react', 'src', 'landingz
 const outFile = path.join(repoRoot, 'ocd', 'packages', 'react', 'src', 'landingzone', 'oe', 'OcdLandingZoneJsonnetSources.ts')
 
 const SOURCE_EXTENSIONS = new Set(['.jsonnet', '.libsonnet'])
+/** Written by setup-lz next to the (git-ignored) vendored sources: the commit actually vendored. */
+const VENDORED_REF_FILE = path.join(genRoot, '.upstream-ref')
+const SHA_PATTERN = /^[0-9a-f]{40}$/i
+
+function readVendoredRef() {
+    if (!existsSync(VENDORED_REF_FILE)) {
+        throw new Error(`No vendored revision marker at ${VENDORED_REF_FILE}; vendor the sources with setup-lz (optionally --ref <sha>) first`)
+    }
+    const ref = readFileSync(VENDORED_REF_FILE, 'utf-8').trim()
+    if (!SHA_PATTERN.test(ref)) throw new Error(`Invalid vendored revision in ${VENDORED_REF_FILE}`)
+    return ref
+}
 
 function getOperatingEntitiesSource() {
     const manifest = JSON.parse(readFileSync(sourcesManifestFile, 'utf-8'))
@@ -67,6 +79,14 @@ function toGenRelativeKey(absPath) {
 
 function main() {
     const operatingEntitiesSource = getOperatingEntitiesSource()
+    const args = process.argv.slice(2)
+    if (args.length && (args.length !== 2 || args[0] !== '--ref' || !SHA_PATTERN.test(args[1]))) throw new Error('--ref requires a full 40-character commit SHA')
+    const vendoredRef = readVendoredRef()
+    if (args[1] && args[1].toLowerCase() !== vendoredRef.toLowerCase()) {
+        throw new Error(`--ref ${args[1]} differs from the vendored revision ${vendoredRef}; re-run setup-lz --ref <sha> to vendor it first`)
+    }
+    const upstreamRef = vendoredRef
+    const isPinned = upstreamRef.toLowerCase() === operatingEntitiesSource.pinnedRef.toLowerCase()
     const files = collectSources(genRoot).sort()
     if (files.length === 0) {
         throw new Error(`No OE jsonnet sources found under ${genRoot}`)
@@ -90,9 +110,9 @@ function main() {
         '**',
         '** Operating Entities (OE) jsonnet sources, bundled as a string map so they',
         '** survive the @ocd/react Vite library re-bundle and Electron asar packaging.',
-        `** upstream: ${operatingEntitiesSource.repo} @ ${operatingEntitiesSource.pinnedRef} (UPL-1.0).`,
+        `** upstream: ${operatingEntitiesSource.repo} @ ${upstreamRef} (UPL-1.0).`,
         '** Keys are gen-relative paths. Regenerate with:',
-        '**     node scripts/generate_lz_jsonnet_sources.mjs',
+        `**     node scripts/generate_lz_jsonnet_sources.mjs${isPinned ? '' : ` --ref ${upstreamRef}`}`,
         '*/',
         '',
         `export const OE_JSONNET_SOURCE_COUNT = ${files.length}`,
@@ -100,6 +120,10 @@ function main() {
         'export const OE_JSONNET_SOURCES: Record<string, string> = {',
     ]
 
+    // A concurrent setup-lz swap could have replaced the sources after the marker was read.
+    if (readVendoredRef() !== vendoredRef) {
+        throw new Error('The vendored revision changed while sources were read; re-run after setup-lz finishes')
+    }
     const body = [...header, ...entries, '}', ''].join('\n')
     writeFileSync(outFile, body, 'utf-8')
     console.log(`Wrote ${files.length} OE jsonnet sources to ${path.relative(repoRoot, outFile)}`)

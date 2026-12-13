@@ -166,10 +166,10 @@ const SENSITIVE_TEXT_PATTERN = /\b(?:ocid1\.[a-z0-9_-]+\.oc1|(?:api|secret|priva
  * Returns true when a literal IPv4 hostname points at a non-routable or internal
  * target that the architecture agent must never POST the full prompt to:
  *   - 0.0.0.0            unspecified / "this host"
- *   - 169.254.0.0/16     link-local, including the 192.0.2.40 metadata IP
- *   - 192.0.2.1/8         RFC1918 private
+ *   - 169.254.0.0/16     link-local, including the 169.254.169.254 metadata IP
+ *   - 10.0.0.0/8           RFC1918 private
  *   - 172.16.0.0/12      RFC1918 private
- *   - 192.0.2.42/16     RFC1918 private
+ *   - 192.168.0.0/16       RFC1918 private
  *
  * Non-IPv4 hostnames (e.g. api.openai.com) are NOT blocked here — they return
  * false. Loopback (127.0.0.1 / [::1] / localhost) is also not matched by these
@@ -188,9 +188,9 @@ export function isBlockedLlmHost(hostname: string): boolean {
     const [a, b, c, d] = parsed
     if (a === 0 && b === 0 && c === 0 && d === 0) return true // 0.0.0.0
     if (a === 169 && b === 254) return true // link-local / cloud metadata
-    if (a === 10) return true // 192.0.2.1/8
+    if (a === 10) return true // 10.0.0.0/8
     if (a === 172 && b >= 16 && b <= 31) return true // 172.16.0.0/12
-    if (a === 192 && b === 168) return true // 192.0.2.42/16
+    if (a === 192 && b === 168) return true // 192.168.0.0/16
     return false
 }
 
@@ -513,7 +513,7 @@ export async function callOpenAiCompatibleArchitectureAgent(
     if (!config.model.trim()) throw new Error('LLM model is required.')
     // Enforce HTTPS unconditionally to prevent the renderer from POSTing the full
     // prompt to an attacker-chosen http:// target (e.g. cloud metadata at
-    // 192.0.2.40). Plain http: is allowed ONLY for loopback hosts so local
+    // 169.254.169.254). Plain http: is allowed ONLY for loopback hosts so local
     // Ollama / LM Studio endpoints keep working. (Previously this check was gated
     // on an apiKey being present, leaving the keyless local-LLM path wide open.)
     const endpointUrl = new URL(endpoint)
@@ -523,7 +523,7 @@ export async function callOpenAiCompatibleArchitectureAgent(
         throw new Error('LLM endpoint must use HTTPS (plain http is allowed only for localhost).')
     }
     // Egress hardening: even over HTTPS, refuse endpoints whose hostname is a
-    // literal internal/non-routable IPv4 (cloud metadata at 192.0.2.40,
+    // literal internal/non-routable IPv4 (cloud metadata at 169.254.169.254,
     // RFC1918 ranges, 0.0.0.0) unless the operator explicitly opts in. Loopback
     // hosts are not matched by isBlockedLlmHost, so the dev allowance is kept.
     if (isBlockedLlmHost(endpointUrl.hostname) && !(config.allowInternalEndpoints ?? false)) {

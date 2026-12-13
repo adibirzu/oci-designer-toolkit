@@ -63,7 +63,11 @@ test.describe('Landing Zone Next-Gen hero CTA', () => {
     await expect(heroCta).toBeVisible({ timeout: 10_000 })
     await heroCta.click()
 
-    /* ── 4. Wizard outer div appears (lazy-loaded OcdLandingZone) ─────── */
+    /* ── 4. LZ-STUDIO-001: the page opens the upstream Studio first ───── */
+    await expect(page.getByTitle('OCI Landing Zone Studio')).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Offline / Local Legacy Wizard' }).click()
+
+    /* ── 4b. Local wizard outer div appears (lazy-loaded OcdLandingZone) ─ */
     // .ocd-lzng is the root element of OcdLandingZone — always in the build.
     // data-testid='lzng-wizard' is the same element (after @ocd/react rebuild).
     await expect(page.locator('.ocd-lzng').first()).toBeVisible({ timeout: 30_000 })

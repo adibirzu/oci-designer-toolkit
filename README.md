@@ -52,6 +52,18 @@ npm run setup-lz        # one-time: fetch OE Landing Zone sources needed by the 
 npm run setup-lz:latest # same, but pin to the latest upstream OE release
 ```
 
+For code generation, use the repository schemas and recorded Landing Zone sources. From `ocd/`:
+
+```bash
+npm run compile-for-codegen
+npm run import-and-generate
+npm run setup-lz:check
+```
+
+Compare generated changes with `git diff --exit-code -- ocd/packages/codegen-cli/schema ocd/packages/model/src ocd/packages/export/src ocd/packages/import/src ocd/packages/react/src/components/properties ocd/packages/react/src/components/tabular ocd/packages/react/src/data` from the repository root, matching the CI drift gate. Run it from a clean checkout to distinguish pre-existing edits. CI also runs `npm run github-action-generate`, which includes build-date and CSS generation; build-date output can vary with the clock. The price snapshot generator fetches live prices and is not deterministic across runs.
+
+The React unused-variable migration currently has a narrow check for `OcdCostTypes.ts`. Run `npx tsc -p packages/react/tsconfig.strict.json` from `ocd/` after compiling workspace dependencies. The main React build does not yet enforce these flags; expand the check as existing violations are resolved.
+
 Then, from the `ocd/` directory:
 
 ```bash

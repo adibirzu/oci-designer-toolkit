@@ -7,6 +7,7 @@ import fs from 'fs'
 import path from 'path'
 import { AwsTerraformGenerator, OcdSchema, OciModelGenerator, OciTerraformGenerator, OciTerraformImportGenerator, OciTerraformSchemaImporter, OciValidatorGenerator, OcdTerraformSchemaResourceAttributesGenerator, OciMarkdownGenerator, OciPropertiesGenerator, OciTabularGenerator, AzureMarkdownGenerator, AzurePropertiesGenerator, AzureTabularGenerator, AzureTerraformGenerator, AzureModelGenerator, AzureAzTerraformSchemaImporter, AzureRmTerraformSchemaImporter, AzureValidatorGenerator, GoogleTerraformSchemaImporter, GoogleModelGenerator, GoogleMarkdownGenerator, GooglePropertiesGenerator, GoogleTerraformGenerator, GoogleTabularGenerator, GoogleValidatorGenerator, OciExcelGenerator } from '@ocd/codegen'
 import { parseArgs } from "node:util"
+import { writeSharedResourceIndex } from './resource-index.js'
 
 const options = {
     schema: {
@@ -24,6 +25,9 @@ const options = {
     destination: {
         type: 'string',
         short: 'd'
+    },
+    'resource-index': {
+        type: 'string'
     },
     force: {
         type: 'boolean',
@@ -78,9 +82,21 @@ if (command.toLocaleLowerCase() === 'generate') {
             generator.writeFiles(outputDirectory, key, force_resource_file)
         })
         if (generator.resources.length > 0) {
-            // console.info(generator.resourceFile)
-            const fullFilename = path.join(outputDirectory, 'resources.ts')
-            fs.writeFileSync(fullFilename, generator.resourceFile)
+            if (args.values['resource-index']) {
+                writeSharedResourceIndex(generator, outputDirectory, args.values['resource-index'])
+            } else {
+                const fullFilename = path.join(outputDirectory, 'resources.ts')
+                let contents = generator.resourceFile
+                if ((generator instanceof GoogleModelGenerator || generator instanceof GoogleTerraformGenerator)
+                    && fs.existsSync(fullFilename)) {
+                    const existing = fs.readFileSync(fullFilename, 'utf8')
+                    const manualExports = existing.match(/^\/\/ Hand-authored self-contained Google .*$/m)
+                    if (manualExports?.index !== undefined) {
+                        contents = contents.trimEnd() + '\n' + existing.slice(manualExports.index)
+                    }
+                }
+                fs.writeFileSync(fullFilename, contents)
+            }
         }
         generator.generateAdditionalFiles()
         if (generator.additionalFiles.length > 0) {

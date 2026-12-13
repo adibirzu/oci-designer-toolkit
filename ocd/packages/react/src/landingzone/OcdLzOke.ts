@@ -10,7 +10,7 @@
 **
 **   - VCN-native CNI: a DEDICATED pod subnet (large CIDR, VNIC-per-pod) that is
 **     SEPARATE from the node subnet. Reference layout from the skill:
-**       API endpoint subnet  192.0.2.1/29  (private, K8s API)
+**       API endpoint subnet  10.0.0.0/29  (private, K8s API)
 **       Node subnet          10.0.1.0/24  (private, node VNICs)
 **       Pod subnet           10.0.16.0/20 (private, VCN-native only, >=4096 IPs)
 **       LB subnet (public)   10.0.2.0/27  (public ingress LBs)
@@ -67,7 +67,7 @@ const ROLE_SPECS: readonly RoleSpec[] = [
 
 /** Reference CIDRs (skill subnet layout). The user can re-CIDR to their VCN. */
 const SUBNET_CIDR: Partial<Record<OkeRole, string>> = {
-    api_subnet: '192.0.2.1/29',
+    api_subnet: '10.0.0.0/29',
     node_subnet: '10.0.1.0/24',
     pod_subnet: '10.0.16.0/20', // VCN-native CNI: >=4096 IPs, dedicated pod subnet
     lb_subnet: '10.0.2.0/27',
