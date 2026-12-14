@@ -74,10 +74,10 @@ jobs:
           cd ocd && npm run build \
             --workspace=packages/core \
             --workspace=packages/model \
+            --workspace=packages/parser \
             --workspace=packages/query \
             --workspace=packages/import \
             --workspace=packages/export \
-            --workspace=packages/parser \
             --if-present
 
       - name: Run JS tests (vitest — @ocd/react)
@@ -124,10 +124,10 @@ jobs:
           cd ocd && npm run build \
             --workspace=packages/core \
             --workspace=packages/model \
+            --workspace=packages/parser \
             --workspace=packages/query \
             --workspace=packages/import \
             --workspace=packages/export \
-            --workspace=packages/parser \
             --workspace=packages/react \
             --if-present
 

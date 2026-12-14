@@ -102,10 +102,11 @@ jobs:
           npm run build \
             --workspace=packages/core \
             --workspace=packages/model \
+            --workspace=packages/parser \
             --workspace=packages/query \
             --workspace=packages/import \
             --workspace=packages/export \
-            --workspace=packages/parser \
+            --workspace=packages/react \
             --if-present
 
       - name: Run React tests
