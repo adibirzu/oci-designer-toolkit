@@ -3,7 +3,36 @@
 ** Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('oci-sdk', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('oci-sdk')>()
+    class MockAuthDetailsProvider {
+        private regionId = 'eu-frankfurt-1'
+        getRegion() { return { regionId: this.regionId } }
+        setRegion(region: string) { this.regionId = region }
+        getProfileCredentials() { return { configurationsByProfile: new Map() } }
+        getTenantId() { return 'synthetic-tenancy' }
+        getUser() { return 'synthetic-user' }
+        getFingerprint() { return '00' }
+        getPrivateKey() { return '' }
+        getPassphrase() { return null }
+    }
+    class MockIdentityClient {}
+    return {
+        ...actual,
+        common: {
+            ...actual.common,
+            ConfigFileAuthenticationDetailsProvider: MockAuthDetailsProvider,
+            SessionAuthDetailProvider: MockAuthDetailsProvider,
+        },
+        identity: {
+            ...actual.identity,
+            IdentityClient: MockIdentityClient,
+        },
+    }
+})
+
 import {
     buildGenAiArchitectureChatRequest,
     buildGenAiArchitectureVisionChatRequest,

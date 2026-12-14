@@ -25,5 +25,5 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "exclude": ["forge.config.ts", "forge.env.d.ts", "vite.*.config.mts"]
+  "exclude": ["forge.config.ts", "forge.env.d.ts", "vite.*.config.mts", "scripts", "dist", "web-dist", "out"]
 }

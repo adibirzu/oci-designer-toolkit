@@ -50,7 +50,7 @@ jobs:
           python-version: '3.x'
 
       - name: Install Python dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt pytest
 
       - name: Run Python tests (pytest)
         run: pytest -q
@@ -74,10 +74,10 @@ jobs:
           cd ocd && npm run build \
             --workspace=packages/core \
             --workspace=packages/model \
+            --workspace=packages/parser \
             --workspace=packages/query \
             --workspace=packages/import \
             --workspace=packages/export \
-            --workspace=packages/parser \
             --if-present
 
       - name: Run JS tests (vitest — @ocd/react)
@@ -120,7 +120,16 @@ jobs:
         run: npm run setup-lz
 
       - name: Build workspaces (@ocd/* libs incl. @ocd/react)
-        run: npm run github-action-build
+        run: |
+          cd ocd && npm run build \
+            --workspace=packages/core \
+            --workspace=packages/model \
+            --workspace=packages/parser \
+            --workspace=packages/query \
+            --workspace=packages/import \
+            --workspace=packages/export \
+            --workspace=packages/react \
+            --if-present
 
       - name: Resolve Pages base path
         id: base

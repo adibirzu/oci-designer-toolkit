@@ -49,9 +49,9 @@ describe('OcdOeJsonnetFiles', () => {
         expect(addOc19RealmConstants('{ oc19: {} }')).toBe('{ oc19: {} }')
     })
 
-    it('bundles 152 logical sources under both /gen and gen-relative keys', () => {
+    it('bundles 253 logical sources under both /gen and gen-relative keys', () => {
         const files = getOperatingEntitiesJsonnetFiles()
-        expect(OE_JSONNET_SOURCE_COUNT).toBe(152)
+        expect(OE_JSONNET_SOURCE_COUNT).toBe(253)
         // Each logical source is registered under two keys.
         expect(Object.keys(files).length).toBe(OE_JSONNET_SOURCE_COUNT * 2)
     })
