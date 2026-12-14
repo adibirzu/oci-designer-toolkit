@@ -5,7 +5,7 @@
       "label": "OCI Operating Entities",
       "repo": "oci-landing-zones/oci-landing-zone-operating-entities",
       "kind": "commit",
-      "pinnedRef": "9d390e9581b9c7b70e0f6115b64289b36a1affcc",
+      "pinnedRef": "694daf5b6e4036c4e7fb2b7986f289efee97e25f",
       "role": "vendored-jsonnet",
       "setup": {
         "cloneSubdir": "gen",
